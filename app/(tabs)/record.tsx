@@ -171,6 +171,22 @@ export default function RecordScreen() {
           </View>
         </View>
 
+        {/* Progress Analytics */}
+        <TouchableOpacity
+          style={styles.progressButton}
+          activeOpacity={0.7}
+          onPress={() => router.push("/record/progress")}
+        >
+          <View style={styles.progressLeft}>
+            <Ionicons name="analytics-outline" size={20} color={Colors.primary} />
+            <View>
+              <Text style={styles.progressTitle}>Progress Analytics</Text>
+              <Text style={styles.progressSubtitle}>Charts, trends & AI insights</Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+        </TouchableOpacity>
+
         <View style={styles.recentHeader}>
           <Text style={styles.recentTitle}>Recent Sessions</Text>
         </View>
@@ -352,6 +368,34 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body.medium,
     fontSize: FontSizes.sm,
     color: Colors.textSecondary,
+  },
+
+  progressButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: `${Colors.primary}30`,
+    marginBottom: Spacing.xl,
+  },
+  progressLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+  },
+  progressTitle: {
+    fontFamily: Fonts.heading.semiBold,
+    fontSize: FontSizes.sm,
+    color: Colors.text,
+  },
+  progressSubtitle: {
+    fontFamily: Fonts.body.regular,
+    fontSize: FontSizes.xs,
+    color: Colors.textMuted,
+    marginTop: 2,
   },
 
   // Recent Sessions
