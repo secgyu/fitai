@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Colors, Fonts, FontSizes, Spacing } from '@/constants/theme';
+import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useRef, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
 
 interface SplashScreenProps {
   onFinish: () => void;
 }
 
 const SPLASH_MESSAGES = [
-  'CALIBRATING BIOMETRIC NEURAL NODES FOR\nPEAK PERFORMANCE DELIVERY',
-  'SYNCING AI WORKOUT ENGINE\nWITH YOUR FITNESS PROFILE',
-  'INITIALIZING PERSONALIZED\nTRAINING ALGORITHMS',
+  "CALIBRATING BIOMETRIC NEURAL NODES FOR\nPEAK PERFORMANCE DELIVERY",
+  "SYNCING AI WORKOUT ENGINE\nWITH YOUR FITNESS PROFILE",
+  "INITIALIZING PERSONALIZED\nTRAINING ALGORITHMS",
 ];
 
 export default function SplashScreen({ onFinish }: SplashScreenProps) {
@@ -46,7 +46,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
 
   const progressWidth = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
+    outputRange: ["0%", "100%"],
   });
 
   return (
@@ -68,13 +68,9 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
           <Text style={styles.progressPercent}>{percentage}%</Text>
         </View>
         <View style={styles.progressTrack}>
-          <Animated.View
-            style={[styles.progressBar, { width: progressWidth }]}
-          />
+          <Animated.View style={[styles.progressBar, { width: progressWidth }]} />
         </View>
-        <Text style={styles.progressMessage}>
-          {SPLASH_MESSAGES[messageIndex]}
-        </Text>
+        <Text style={styles.progressMessage}>{SPLASH_MESSAGES[messageIndex]}</Text>
       </View>
     </Animated.View>
   );
@@ -84,13 +80,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-    justifyContent: 'space-between',
-    paddingVertical: Spacing['4xl'],
+    justifyContent: "space-between",
+    paddingVertical: Spacing["4xl"],
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   logoContainer: {
     marginBottom: Spacing.xl,
@@ -100,13 +96,13 @@ const styles = StyleSheet.create({
     height: 80,
     backgroundColor: Colors.primary,
     borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    transform: [{ rotate: '0deg' }],
+    justifyContent: "center",
+    alignItems: "center",
+    transform: [{ rotate: "0deg" }],
   },
   title: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes['5xl'],
+    fontSize: FontSizes["5xl"],
     color: Colors.text,
     letterSpacing: 6,
     marginBottom: Spacing.sm,
@@ -122,9 +118,9 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
   },
   progressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: Spacing.sm,
   },
   progressLabel: {
@@ -142,10 +138,10 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: Colors.border,
     borderRadius: 2,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   progressBar: {
-    height: '100%',
+    height: "100%",
     backgroundColor: Colors.primary,
     borderRadius: 2,
   },
@@ -153,10 +149,10 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body.light,
     fontSize: FontSizes.xs,
     color: Colors.textMuted,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: Spacing.lg,
     letterSpacing: 1,
     lineHeight: 18,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
 });

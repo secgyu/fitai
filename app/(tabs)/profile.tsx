@@ -1,10 +1,10 @@
-import { View, Text, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { Colors, Fonts, FontSizes, Spacing } from '@/constants/theme';
-import Button from '@/components/ui/Button';
+import Button from "@/components/ui/Button";
+import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth } from "@/lib/firebase";
+import { useRouter } from "expo-router";
+import { signOut } from "firebase/auth";
+import { StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -12,13 +12,13 @@ export default function ProfileScreen() {
 
   const handleSignOut = async () => {
     await signOut(auth);
-    router.replace('/(auth)/welcome');
+    router.replace("/(auth)/welcome");
   };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.md }]}>
       <Text style={styles.title}>Profile</Text>
-      <Text style={styles.subtitle}>{auth.currentUser?.displayName ?? 'User'}</Text>
+      <Text style={styles.subtitle}>{auth.currentUser?.displayName ?? "User"}</Text>
       <Text style={styles.email}>{auth.currentUser?.email}</Text>
       <View style={styles.signOutSection}>
         <Button title="Sign Out" onPress={handleSignOut} variant="outlined" />
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes['3xl'],
+    fontSize: FontSizes["3xl"],
     color: Colors.text,
     marginBottom: Spacing.sm,
   },
@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   signOutSection: {
-    marginTop: Spacing['2xl'],
+    marginTop: Spacing["2xl"],
   },
 });

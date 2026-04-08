@@ -1,41 +1,41 @@
-import { useState } from 'react';
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth } from "@/lib/firebase";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { Colors, Fonts, FontSizes, Spacing, BorderRadius } from '@/constants/theme';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const handleReset = async () => {
     if (!email.trim()) {
-      setError('Email is required');
+      setError("Email is required");
       return;
     }
     if (!/\S+@\S+\.\S+/.test(email)) {
-      setError('Invalid email format');
+      setError("Invalid email format");
       return;
     }
-    setError('');
+    setError("");
 
     setLoading(true);
     try {
@@ -43,10 +43,10 @@ export default function ForgotPasswordScreen() {
       setSent(true);
     } catch (err: any) {
       const code = err?.code;
-      if (code === 'auth/user-not-found') {
-        Alert.alert('Not Found', 'No account found with this email.');
+      if (code === "auth/user-not-found") {
+        Alert.alert("Not Found", "No account found with this email.");
       } else {
-        Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+        Alert.alert("Error", "An unexpected error occurred. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -55,20 +55,14 @@ export default function ForgotPasswordScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
+            <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="arrow-back" size={24} color={Colors.text} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>FitAI</Text>
@@ -83,9 +77,7 @@ export default function ForgotPasswordScreen() {
 
           <View style={styles.titleSection}>
             <Text style={styles.title}>Forgot Password?</Text>
-            <Text style={styles.subtitle}>
-              Enter your email and we'll send you{'\n'}a reset link.
-            </Text>
+            <Text style={styles.subtitle}>Enter your email and we'll send you{"\n"}a reset link.</Text>
           </View>
 
           {sent ? (
@@ -93,13 +85,11 @@ export default function ForgotPasswordScreen() {
               <View style={styles.successBox}>
                 <Ionicons name="checkmark-circle" size={48} color={Colors.primary} />
                 <Text style={styles.successTitle}>Email Sent!</Text>
-                <Text style={styles.successText}>
-                  Check your inbox for a password reset link.
-                </Text>
+                <Text style={styles.successText}>Check your inbox for a password reset link.</Text>
               </View>
               <Button
                 title="Back to Login"
-                onPress={() => router.replace('/(auth)/login')}
+                onPress={() => router.replace("/(auth)/login")}
                 style={{ marginTop: Spacing.xl }}
               />
             </View>
@@ -122,10 +112,7 @@ export default function ForgotPasswordScreen() {
                 style={{ marginTop: Spacing.lg }}
               />
 
-              <TouchableOpacity
-                onPress={() => router.back()}
-                style={styles.backButton}
-              >
+              <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                 <Ionicons name="arrow-back" size={16} color={Colors.primary} />
                 <Text style={styles.backText}>Back to Login</Text>
               </TouchableOpacity>
@@ -139,8 +126,8 @@ export default function ForgotPasswordScreen() {
             <View style={styles.tipContent}>
               <Text style={styles.tipTitle}>AI SECURITY TIP</Text>
               <Text style={styles.tipText}>
-                Ensure your new password uses a combination of metrics that only you
-                would know. Stay secure, stay Kinetic.
+                Ensure your new password uses a combination of metrics that only you would know. Stay secure, stay
+                Kinetic.
               </Text>
             </View>
           </View>
@@ -163,9 +150,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: Spacing.md,
   },
   headerTitle: {
@@ -175,8 +162,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   iconSection: {
-    alignItems: 'center',
-    marginTop: Spacing['2xl'],
+    alignItems: "center",
+    marginTop: Spacing["2xl"],
     marginBottom: Spacing.xl,
   },
   iconCircle: {
@@ -186,34 +173,34 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderWidth: 2,
     borderColor: Colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   titleSection: {
-    alignItems: 'center',
-    marginBottom: Spacing['2xl'],
+    alignItems: "center",
+    marginBottom: Spacing["2xl"],
   },
   title: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes['3xl'],
+    fontSize: FontSizes["3xl"],
     color: Colors.text,
     marginBottom: Spacing.md,
-    textAlign: 'center',
+    textAlign: "center",
   },
   subtitle: {
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.md,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 24,
   },
   form: {
     marginBottom: Spacing.xl,
   },
   backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: Spacing.xl,
     gap: 6,
   },
@@ -223,11 +210,11 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   successSection: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: Spacing.xl,
   },
   successBox: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: Spacing.xl,
   },
   successTitle: {
@@ -241,16 +228,16 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.md,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    textAlign: "center",
   },
   tipCard: {
-    flexDirection: 'row',
+    flexDirection: "row",
     backgroundColor: Colors.surface,
     borderRadius: BorderRadius.md,
     borderWidth: 1,
     borderColor: Colors.border,
     padding: Spacing.md,
-    marginTop: 'auto',
+    marginTop: "auto",
     marginBottom: Spacing.xl,
   },
   tipIcon: {
@@ -258,8 +245,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: `${Colors.primary}20`,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: Spacing.md,
   },
   tipContent: {

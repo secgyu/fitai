@@ -1,26 +1,27 @@
-import { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import CustomSplash from "@/components/SplashScreen";
+import { Colors } from "@/constants/theme";
+import { auth, db } from "@/lib/firebase";
 import {
-  useFonts,
   Lexend_400Regular,
   Lexend_500Medium,
   Lexend_600SemiBold,
   Lexend_700Bold,
-} from '@expo-google-fonts/lexend';
+  useFonts,
+} from "@expo-google-fonts/lexend";
 import {
   Manrope_300Light,
   Manrope_400Regular,
   Manrope_500Medium,
   Manrope_600SemiBold,
   Manrope_700Bold,
-} from '@expo-google-fonts/manrope';
-import { auth } from '@/lib/firebase';
-import { Colors } from '@/constants/theme';
-import CustomSplash from '@/components/SplashScreen';
+} from "@expo-google-fonts/manrope";
+import { Stack, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { onAuthStateChanged, User } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { useCallback, useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,6 +29,7 @@ export default function RootLayout() {
   const [showSplash, setShowSplash] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
   const router = useRouter();
   const segments = useSegments();
 
@@ -44,8 +46,15 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
+      if (firebaseUser) {
+        const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+        const data = snap.data();
+        setOnboardingDone(!!(data?.fitnessLevel && data?.goal && data?.env));
+      } else {
+        setOnboardingDone(null);
+      }
       setAuthReady(true);
     });
     return unsubscribe;
@@ -54,14 +63,17 @@ export default function RootLayout() {
   useEffect(() => {
     if (!authReady || showSplash) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup = segments[0] === "(auth)";
+    const inOnboarding = segments[0] === "(onboarding)";
 
-    if (user && inAuthGroup) {
-      router.replace('/(tabs)');
-    } else if (!user && !inAuthGroup) {
-      router.replace('/(auth)/welcome');
+    if (!user) {
+      if (!inAuthGroup) router.replace("/(auth)/welcome");
+    } else if (!onboardingDone) {
+      if (!inOnboarding) router.replace("/(onboarding)/goal");
+    } else {
+      if (inAuthGroup || inOnboarding) router.replace("/(tabs)");
     }
-  }, [user, authReady, segments, showSplash]);
+  }, [user, authReady, onboardingDone, segments, showSplash]);
 
   useEffect(() => {
     if (fontsLoaded) {
@@ -93,10 +105,11 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: Colors.background },
-          animation: 'fade',
+          animation: "fade",
         }}
       >
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />
       </Stack>
     </View>

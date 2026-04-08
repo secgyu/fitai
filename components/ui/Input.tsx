@@ -1,14 +1,7 @@
-import { useState } from 'react';
-import {
-  View,
-  TextInput,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ViewStyle,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Colors, Fonts, FontSizes, BorderRadius, Spacing } from '@/constants/theme';
+import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View, ViewStyle } from "react-native";
 
 interface InputProps {
   label: string;
@@ -16,8 +9,8 @@ interface InputProps {
   value: string;
   onChangeText: (text: string) => void;
   secureTextEntry?: boolean;
-  keyboardType?: 'default' | 'email-address' | 'numeric';
-  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  keyboardType?: "default" | "email-address" | "numeric";
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
   icon?: keyof typeof Ionicons.glyphMap;
   error?: string;
   style?: ViewStyle;
@@ -29,8 +22,8 @@ export default function Input({
   value,
   onChangeText,
   secureTextEntry = false,
-  keyboardType = 'default',
-  autoCapitalize = 'none',
+  keyboardType = "default",
+  autoCapitalize = "none",
   icon,
   error,
   style,
@@ -41,21 +34,8 @@ export default function Input({
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
-      <View
-        style={[
-          styles.inputWrapper,
-          isFocused && styles.inputFocused,
-          error && styles.inputError,
-        ]}
-      >
-        {icon && (
-          <Ionicons
-            name={icon}
-            size={20}
-            color={Colors.textMuted}
-            style={styles.icon}
-          />
-        )}
+      <View style={[styles.inputWrapper, isFocused && styles.inputFocused, error && styles.inputError]}>
+        {icon && <Ionicons name={icon} size={20} color={Colors.textMuted} style={styles.icon} />}
         <TextInput
           style={styles.input}
           placeholder={placeholder}
@@ -73,11 +53,7 @@ export default function Input({
             onPress={() => setIsSecureVisible(!isSecureVisible)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons
-              name={isSecureVisible ? 'eye-outline' : 'eye-off-outline'}
-              size={22}
-              color={Colors.textMuted}
-            />
+            <Ionicons name={isSecureVisible ? "eye-outline" : "eye-off-outline"} size={22} color={Colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -88,7 +64,7 @@ export default function Input({
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
+    width: "100%",
     marginBottom: Spacing.md,
   },
   label: {
@@ -97,11 +73,11 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: Spacing.sm,
     letterSpacing: 1,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: Colors.surface,
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
@@ -123,7 +99,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.md,
     color: Colors.text,
-    height: '100%',
+    height: "100%",
   },
   errorText: {
     fontFamily: Fonts.body.regular,

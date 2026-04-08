@@ -1,36 +1,36 @@
-import { useState } from 'react';
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth } from "@/lib/firebase";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { Colors, Fonts, FontSizes, Spacing } from '@/constants/theme';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!email.trim()) newErrors.email = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = 'Invalid email format';
-    if (!password) newErrors.password = 'Password is required';
+    if (!email.trim()) newErrors.email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = "Invalid email format";
+    if (!password) newErrors.password = "Password is required";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -41,15 +41,15 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
-      router.replace('/(tabs)');
+      router.replace("/(tabs)");
     } catch (error: any) {
       const code = error?.code;
-      if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
-        Alert.alert('Login Failed', 'Invalid email or password. Please try again.');
-      } else if (code === 'auth/too-many-requests') {
-        Alert.alert('Too Many Attempts', 'Please try again later.');
+      if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        Alert.alert("Login Failed", "Invalid email or password. Please try again.");
+      } else if (code === "auth/too-many-requests") {
+        Alert.alert("Too Many Attempts", "Please try again later.");
       } else {
-        Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+        Alert.alert("Error", "An unexpected error occurred. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -58,20 +58,14 @@ export default function LoginScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
+            <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="arrow-back" size={24} color={Colors.text} />
             </TouchableOpacity>
             <View style={styles.headerLogo}>
@@ -104,24 +98,16 @@ export default function LoginScreen() {
               icon="lock-closed-outline"
               error={errors.password}
             />
-            <TouchableOpacity
-              onPress={() => router.push('/(auth)/forgot-password')}
-              style={styles.forgotButton}
-            >
+            <TouchableOpacity onPress={() => router.push("/(auth)/forgot-password")} style={styles.forgotButton}>
               <Text style={styles.forgotText}>Forgot password?</Text>
             </TouchableOpacity>
 
-            <Button
-              title="Log In"
-              onPress={handleLogin}
-              loading={loading}
-              style={{ marginTop: Spacing.lg }}
-            />
+            <Button title="Log In" onPress={handleLogin} loading={loading} style={{ marginTop: Spacing.lg }} />
           </View>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.lg }]}>
-            <Text style={styles.footerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => router.replace('/(auth)/register')}>
+            <Text style={styles.footerText}>Don&apos;t have an account? </Text>
+            <TouchableOpacity onPress={() => router.replace("/(auth)/register")}>
               <Text style={styles.footerLink}>Sign up</Text>
             </TouchableOpacity>
           </View>
@@ -144,9 +130,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: Spacing.md,
   },
   headerLogo: {
@@ -154,16 +140,16 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 10,
     backgroundColor: Colors.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   titleSection: {
-    marginTop: Spacing['2xl'],
-    marginBottom: Spacing['2xl'],
+    marginTop: Spacing["2xl"],
+    marginBottom: Spacing["2xl"],
   },
   title: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes['3xl'],
+    fontSize: FontSizes["3xl"],
     color: Colors.text,
     marginBottom: Spacing.sm,
   },
@@ -176,7 +162,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   forgotButton: {
-    alignSelf: 'flex-end',
+    alignSelf: "flex-end",
     marginTop: -Spacing.sm,
   },
   forgotText: {
@@ -185,10 +171,10 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: Spacing['2xl'],
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: Spacing["2xl"],
   },
   footerText: {
     fontFamily: Fonts.body.regular,

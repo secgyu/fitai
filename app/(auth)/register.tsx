@@ -1,25 +1,25 @@
-import { useState, useMemo } from 'react';
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth, db } from "@/lib/firebase";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
-import { Colors, Fonts, FontSizes, Spacing } from '@/constants/theme';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-type PasswordStrength = 'weak' | 'fair' | 'good' | 'strong';
+type PasswordStrength = "weak" | "fair" | "good" | "strong";
 
 function getPasswordStrength(password: string): { level: PasswordStrength; score: number } {
   let score = 0;
@@ -29,25 +29,25 @@ function getPasswordStrength(password: string): { level: PasswordStrength; score
   if (/[0-9]/.test(password)) score++;
   if (/[^A-Za-z0-9]/.test(password)) score++;
 
-  if (score <= 1) return { level: 'weak', score: 0.25 };
-  if (score === 2) return { level: 'fair', score: 0.5 };
-  if (score === 3) return { level: 'good', score: 0.75 };
-  return { level: 'strong', score: 1 };
+  if (score <= 1) return { level: "weak", score: 0.25 };
+  if (score === 2) return { level: "fair", score: 0.5 };
+  if (score === 3) return { level: "good", score: 0.75 };
+  return { level: "strong", score: 1 };
 }
 
 const strengthColors: Record<PasswordStrength, string> = {
-  weak: '#FF4D4D',
-  fair: '#FFBD5B',
-  good: '#00E5A0',
-  strong: '#00E5A0',
+  weak: "#FF4D4D",
+  fair: "#FFBD5B",
+  good: "#00E5A0",
+  strong: "#00E5A0",
 };
 
 export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; password?: string }>({});
 
@@ -55,11 +55,11 @@ export default function RegisterScreen() {
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!fullName.trim()) newErrors.fullName = 'Name is required';
-    if (!email.trim()) newErrors.email = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = 'Invalid email format';
-    if (!password) newErrors.password = 'Password is required';
-    else if (password.length < 8) newErrors.password = 'Min. 8 characters';
+    if (!fullName.trim()) newErrors.fullName = "Name is required";
+    if (!email.trim()) newErrors.email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = "Invalid email format";
+    if (!password) newErrors.password = "Password is required";
+    else if (password.length < 8) newErrors.password = "Min. 8 characters";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -74,7 +74,7 @@ export default function RegisterScreen() {
 
       await updateProfile(user, { displayName: fullName.trim() });
 
-      await setDoc(doc(db, 'users', user.uid), {
+      await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         email: user.email,
         displayName: fullName.trim(),
@@ -96,15 +96,15 @@ export default function RegisterScreen() {
         createdAt: serverTimestamp(),
       });
 
-      router.replace('/(tabs)');
+      router.replace("/(onboarding)/goal");
     } catch (error: any) {
       const code = error?.code;
-      if (code === 'auth/email-already-in-use') {
-        Alert.alert('Account Exists', 'An account with this email already exists.');
-      } else if (code === 'auth/weak-password') {
-        Alert.alert('Weak Password', 'Password should be at least 8 characters.');
+      if (code === "auth/email-already-in-use") {
+        Alert.alert("Account Exists", "An account with this email already exists.");
+      } else if (code === "auth/weak-password") {
+        Alert.alert("Weak Password", "Password should be at least 8 characters.");
       } else {
-        Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+        Alert.alert("Error", "An unexpected error occurred. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -113,20 +113,14 @@ export default function RegisterScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
+            <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="arrow-back" size={24} color={Colors.text} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>FitAI</Text>
@@ -181,15 +175,10 @@ export default function RegisterScreen() {
                   />
                 </View>
                 <View style={styles.strengthLabelRow}>
-                  <Text
-                    style={[
-                      styles.strengthText,
-                      { color: strengthColors[passwordStrength.level] },
-                    ]}
-                  >
+                  <Text style={[styles.strengthText, { color: strengthColors[passwordStrength.level] }]}>
                     {passwordStrength.level.toUpperCase()}
                   </Text>
-                  {passwordStrength.level === 'strong' && (
+                  {passwordStrength.level === "strong" && (
                     <Ionicons name="checkmark" size={14} color={Colors.primary} />
                   )}
                 </View>
@@ -206,14 +195,14 @@ export default function RegisterScreen() {
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.lg }]}>
             <Text style={styles.footerText}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
+            <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
               <Text style={styles.footerLink}>Log in</Text>
             </TouchableOpacity>
           </View>
 
           <Text style={styles.terms}>
-            By signing up, you agree to our{'\n'}
-            <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
+            By signing up, you agree to our{"\n"}
+            <Text style={styles.termsLink}>Terms of Service</Text> and{" "}
             <Text style={styles.termsLink}>Privacy Policy</Text>
           </Text>
         </ScrollView>
@@ -235,9 +224,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: Spacing.md,
   },
   headerTitle: {
@@ -248,11 +237,11 @@ const styles = StyleSheet.create({
   },
   titleSection: {
     marginTop: Spacing.xl,
-    marginBottom: Spacing['2xl'],
+    marginBottom: Spacing["2xl"],
   },
   title: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes['3xl'],
+    fontSize: FontSizes["3xl"],
     color: Colors.text,
     marginBottom: Spacing.sm,
   },
@@ -272,16 +261,16 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: Colors.border,
     borderRadius: 2,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   strengthBar: {
-    height: '100%',
+    height: "100%",
     borderRadius: 2,
   },
   strengthLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
     marginTop: Spacing.xs,
     gap: 4,
   },
@@ -291,10 +280,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: Spacing['2xl'],
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: Spacing["2xl"],
   },
   footerText: {
     fontFamily: Fonts.body.regular,
@@ -310,12 +299,12 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.xs,
     color: Colors.textMuted,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 18,
     paddingBottom: Spacing.lg,
   },
   termsLink: {
-    textDecorationLine: 'underline',
+    textDecorationLine: "underline",
     color: Colors.textSecondary,
   },
 });

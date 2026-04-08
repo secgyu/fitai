@@ -1,5 +1,5 @@
-import { Stack } from 'expo-router';
-import { Colors } from '@/constants/theme';
+import { Colors } from "@/constants/theme";
+import { Stack } from "expo-router";
 
 export default function AuthLayout() {
   return (
@@ -7,7 +7,7 @@ export default function AuthLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: Colors.background },
-        animation: 'slide_from_right',
+        animation: "slide_from_right",
       }}
     >
       <Stack.Screen name="welcome" />

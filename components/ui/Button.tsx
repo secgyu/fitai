@@ -1,14 +1,7 @@
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  ViewStyle,
-  TextStyle,
-} from 'react-native';
-import { Colors, Fonts, FontSizes, BorderRadius } from '@/constants/theme';
+import { BorderRadius, Colors, Fonts, FontSizes } from "@/constants/theme";
+import { ActivityIndicator, StyleSheet, Text, TextStyle, TouchableOpacity, ViewStyle } from "react-native";
 
-type ButtonVariant = 'primary' | 'secondary' | 'outlined';
+type ButtonVariant = "primary" | "secondary" | "outlined";
 
 interface ButtonProps {
   title: string;
@@ -23,7 +16,7 @@ interface ButtonProps {
 export default function Button({
   title,
   onPress,
-  variant = 'primary',
+  variant = "primary",
   loading = false,
   disabled = false,
   style,
@@ -33,30 +26,15 @@ export default function Button({
 
   return (
     <TouchableOpacity
-      style={[
-        styles.base,
-        styles[variant],
-        isDisabled && styles.disabled,
-        style,
-      ]}
+      style={[styles.base, styles[variant], isDisabled && styles.disabled, style]}
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.8}
     >
       {loading ? (
-        <ActivityIndicator
-          color={variant === 'outlined' ? Colors.primary : Colors.background}
-        />
+        <ActivityIndicator color={variant === "outlined" ? Colors.primary : Colors.background} />
       ) : (
-        <Text
-          style={[
-            styles.text,
-            styles[`${variant}Text` as keyof typeof styles],
-            textStyle,
-          ]}
-        >
-          {title}
-        </Text>
+        <Text style={[styles.text, styles[`${variant}Text` as keyof typeof styles], textStyle]}>{title}</Text>
       )}
     </TouchableOpacity>
   );
@@ -66,9 +44,9 @@ const styles = StyleSheet.create({
   base: {
     height: 56,
     borderRadius: BorderRadius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
+    justifyContent: "center",
+    alignItems: "center",
+    width: "100%",
   },
   primary: {
     backgroundColor: Colors.primary,
@@ -79,7 +57,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   outlined: {
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
     borderWidth: 1,
     borderColor: Colors.border,
   },

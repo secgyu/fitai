@@ -1,6 +1,6 @@
-import { View, Text, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Fonts, FontSizes, Spacing } from '@/constants/theme';
+import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SocialScreen() {
   const insets = useSafeAreaInsets();
@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes['3xl'],
+    fontSize: FontSizes["3xl"],
     color: Colors.text,
     marginBottom: Spacing.sm,
   },
