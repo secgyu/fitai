@@ -1,22 +1,47 @@
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
-import { ExerciseDBItem, getExerciseImageUrl, getExercisesByBodyPart, searchExerciseByName } from "@/lib/exercisedb";
+import {
+  ExerciseDBItem,
+  getExerciseImageUrl,
+  getExercisesByBodyPart,
+  getExercisesByEquipment,
+  searchExerciseByName,
+} from "@/lib/exercisedb";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BODY_PARTS = [
-  { key: "all", label: "All", icon: "body-outline" },
-  { key: "chest", label: "Chest", icon: "fitness-outline" },
-  { key: "back", label: "Back", icon: "arrow-back-circle-outline" },
-  { key: "shoulders", label: "Shoulders", icon: "chevron-up-circle-outline" },
-  { key: "upper arms", label: "Arms", icon: "barbell-outline" },
-  { key: "lower arms", label: "Forearms", icon: "hand-left-outline" },
-  { key: "upper legs", label: "Legs", icon: "walk-outline" },
-  { key: "lower legs", label: "Calves", icon: "footsteps-outline" },
-  { key: "waist", label: "Core", icon: "ellipse-outline" },
-  { key: "cardio", label: "Cardio", icon: "heart-outline" },
+  { key: "all", label: "All" },
+  { key: "chest", label: "Chest" },
+  { key: "back", label: "Back" },
+  { key: "shoulders", label: "Shoulders" },
+  { key: "upper arms", label: "Arms" },
+  { key: "upper legs", label: "Legs" },
+  { key: "waist", label: "Core" },
+  { key: "lower legs", label: "Calves" },
+  { key: "cardio", label: "Cardio" },
+] as const;
+
+const EQUIPMENT = [
+  { key: "all", label: "All" },
+  { key: "barbell", label: "Barbell" },
+  { key: "dumbbell", label: "Dumbbell" },
+  { key: "cable", label: "Cable" },
+  { key: "body weight", label: "Bodyweight" },
+  { key: "leverage machine", label: "Machine" },
+  { key: "band", label: "Band" },
 ] as const;
 
 export default function ExploreScreen() {
@@ -24,6 +49,7 @@ export default function ExploreScreen() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [selectedPart, setSelectedPart] = useState("all");
+  const [selectedEquip, setSelectedEquip] = useState("all");
   const [exercises, setExercises] = useState<ExerciseDBItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -32,6 +58,8 @@ export default function ExploreScreen() {
     if (!query.trim()) return;
     setLoading(true);
     setSearched(true);
+    setSelectedPart("all");
+    setSelectedEquip("all");
     try {
       const results = await searchExerciseByName(query.trim());
       setExercises(results);
@@ -42,10 +70,9 @@ export default function ExploreScreen() {
     }
   }, [query]);
 
-  const handleBodyPartSelect = useCallback(async (part: string) => {
-    setSelectedPart(part);
+  const handleFilter = useCallback(async (part: string, equip: string) => {
     setQuery("");
-    if (part === "all") {
+    if (part === "all" && equip === "all") {
       setExercises([]);
       setSearched(false);
       return;
@@ -53,7 +80,15 @@ export default function ExploreScreen() {
     setLoading(true);
     setSearched(true);
     try {
-      const results = await getExercisesByBodyPart(part);
+      let results: ExerciseDBItem[];
+      if (part !== "all") {
+        results = await getExercisesByBodyPart(part);
+      } else {
+        results = await getExercisesByEquipment(equip);
+      }
+      if (part !== "all" && equip !== "all") {
+        results = results.filter((e) => e.equipment.toLowerCase() === equip.toLowerCase());
+      }
       setExercises(results);
     } catch {
       setExercises([]);
@@ -68,39 +103,36 @@ export default function ExploreScreen() {
         style={styles.exerciseCard}
         activeOpacity={0.7}
         onPress={() =>
-          router.push({
-            pathname: "/workout/exercise-detail",
-            params: { exercise: JSON.stringify(item) },
-          })
+          router.push({ pathname: "/workout/exercise-detail", params: { exercise: JSON.stringify(item) } })
         }
       >
         <View style={styles.imageWrapper}>
-          <Image source={{ uri: getExerciseImageUrl(item.id) }} style={[styles.exerciseImage, { mixBlendMode: "multiply" } as any]} resizeMode="contain" />
+          <Image
+            source={{ uri: getExerciseImageUrl(item.id) }}
+            style={[styles.exerciseImage, { mixBlendMode: "multiply" } as any]}
+            resizeMode="contain"
+          />
         </View>
         <View style={styles.exerciseInfo}>
-          <Text style={styles.exerciseName} numberOfLines={2}>
+          <Text style={styles.exerciseName} numberOfLines={1}>
             {item.name.charAt(0).toUpperCase() + item.name.slice(1)}
           </Text>
-          <View style={styles.tagRow}>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>{item.bodyPart}</Text>
-            </View>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>{item.equipment}</Text>
-            </View>
-          </View>
-          <Text style={styles.targetText}>Target: {item.target}</Text>
+          <Text style={styles.exerciseMeta} numberOfLines={1}>
+            {item.bodyPart} · {item.equipment}
+          </Text>
+          <Text style={styles.exerciseTarget} numberOfLines={1}>
+            {[item.target, ...item.secondaryMuscles.slice(0, 2)].join(", ")}
+          </Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+        <Ionicons name="bookmark-outline" size={20} color={Colors.textMuted} />
       </TouchableOpacity>
     ),
     [router],
   );
 
-  return (
-    <View style={[styles.container, { paddingTop: insets.top + Spacing.md }]}>
-      <Text style={styles.title}>Explore</Text>
-      <Text style={styles.subtitle}>Browse exercises by muscle group</Text>
+  const listHeader = (
+    <>
+      <Text style={styles.title}>Exercise Library</Text>
 
       <View style={styles.searchBar}>
         <Ionicons name="search" size={18} color={Colors.textMuted} />
@@ -126,29 +158,48 @@ export default function ExploreScreen() {
         )}
       </View>
 
-      <FlatList
+      <Text style={styles.filterLabel}>BODY FOCUS</Text>
+      <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        data={BODY_PARTS}
-        keyExtractor={(item) => item.key}
+        style={styles.filterScroll}
         contentContainerStyle={styles.filterList}
-        style={styles.filterContainer}
-        renderItem={({ item }) => (
+      >
+        {BODY_PARTS.map((item) => (
           <TouchableOpacity
+            key={item.key}
             style={[styles.filterChip, selectedPart === item.key && styles.filterChipActive]}
-            onPress={() => handleBodyPartSelect(item.key)}
+            onPress={() => {
+              setSelectedPart(item.key);
+              handleFilter(item.key, selectedEquip);
+            }}
           >
-            <Ionicons
-              name={item.icon as any}
-              size={14}
-              color={selectedPart === item.key ? Colors.background : Colors.textSecondary}
-            />
             <Text style={[styles.filterText, selectedPart === item.key && styles.filterTextActive]}>{item.label}</Text>
           </TouchableOpacity>
-        )}
-      />
+        ))}
+      </ScrollView>
 
-      {/* Results */}
+      <Text style={styles.filterLabel}>EQUIPMENT</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filterScroll}
+        contentContainerStyle={styles.filterList}
+      >
+        {EQUIPMENT.map((item) => (
+          <TouchableOpacity
+            key={item.key}
+            style={[styles.filterChip, selectedEquip === item.key && styles.filterChipActive]}
+            onPress={() => {
+              setSelectedEquip(item.key);
+              handleFilter(selectedPart, item.key);
+            }}
+          >
+            <Text style={[styles.filterText, selectedEquip === item.key && styles.filterTextActive]}>{item.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       {loading ? (
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={Colors.primary} />
@@ -158,7 +209,7 @@ export default function ExploreScreen() {
         <View style={styles.centered}>
           <Ionicons name="barbell-outline" size={64} color={Colors.border} />
           <Text style={styles.emptyTitle}>Exercise Library</Text>
-          <Text style={styles.emptyText}>Search or select a body part to browse exercises</Text>
+          <Text style={styles.emptyText}>Search or select a filter to browse exercises</Text>
         </View>
       ) : exercises.length === 0 ? (
         <View style={styles.centered}>
@@ -166,36 +217,32 @@ export default function ExploreScreen() {
           <Text style={styles.emptyText}>No exercises found</Text>
         </View>
       ) : (
-        <FlatList
-          data={exercises}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-        />
+        <View style={styles.resultsHeader}>
+          <Text style={styles.resultsTitle}>Recommended for You</Text>
+          <Text style={styles.resultsCount}>{exercises.length} results</Text>
+        </View>
       )}
+    </>
+  );
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top + Spacing.md }]}>
+      <FlatList
+        data={searched && !loading ? exercises : []}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    paddingHorizontal: Spacing.xl,
-  },
-  title: {
-    fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes["3xl"],
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
-    marginBottom: Spacing.md,
-  },
+  container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
+  title: { fontFamily: Fonts.heading.bold, fontSize: FontSizes["2xl"], color: Colors.text, marginBottom: Spacing.md },
 
   searchBar: {
     flexDirection: "row",
@@ -207,54 +254,41 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     gap: Spacing.sm,
-    marginBottom: Spacing.sm,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.md,
-    color: Colors.text,
-    height: "100%",
-  },
-
-  filterContainer: {
-    flexGrow: 0,
     marginBottom: Spacing.md,
   },
-  filterList: {
-    gap: Spacing.sm,
-    paddingVertical: Spacing.xs,
+  searchInput: { flex: 1, fontFamily: Fonts.body.regular, fontSize: FontSizes.md, color: Colors.text, height: "100%" },
+
+  filterLabel: {
+    fontFamily: Fonts.body.bold,
+    fontSize: FontSizes.xs,
+    color: Colors.textSecondary,
+    letterSpacing: 1.5,
+    marginBottom: Spacing.sm,
   },
+  filterScroll: { flexGrow: 0, marginBottom: Spacing.md },
+  filterList: { gap: Spacing.sm },
   filterChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: Colors.surface,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.full,
     borderWidth: 1,
     borderColor: Colors.border,
+    backgroundColor: Colors.surface,
   },
-  filterChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  filterText: {
-    fontFamily: Fonts.body.semiBold,
-    fontSize: FontSizes.xs,
-    color: Colors.textSecondary,
-  },
-  filterTextActive: {
-    color: Colors.background,
-  },
+  filterChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  filterText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.xs, color: Colors.textSecondary },
+  filterTextActive: { color: Colors.background },
 
-  centered: {
-    flex: 1,
-    justifyContent: "center",
+  resultsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: Spacing.sm,
+    marginBottom: Spacing.md,
   },
+  resultsTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
+  resultsCount: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textMuted },
+
+  centered: { paddingVertical: Spacing["3xl"], justifyContent: "center", alignItems: "center", gap: Spacing.sm },
   loadingText: {
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.sm,
@@ -267,16 +301,9 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: Spacing.sm,
   },
-  emptyText: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.textMuted,
-    textAlign: "center",
-  },
+  emptyText: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted, textAlign: "center" },
 
-  listContent: {
-    paddingBottom: Spacing["3xl"],
-  },
+  listContent: { paddingBottom: Spacing["3xl"] },
   exerciseCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -288,46 +315,27 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     gap: Spacing.sm,
   },
-  imageWrapper: {
-    borderRadius: BorderRadius.sm,
-    overflow: "hidden",
-    backgroundColor: "#808080",
-  },
-  exerciseImage: {
-    width: 72,
-    height: 72,
-  },
-  exerciseInfo: {
-    flex: 1,
-  },
+  imageWrapper: { borderRadius: BorderRadius.sm, overflow: "hidden", backgroundColor: "#808080" },
+  exerciseImage: { width: 64, height: 64 },
+  exerciseInfo: { flex: 1 },
   exerciseName: {
     fontFamily: Fonts.heading.semiBold,
     fontSize: FontSizes.sm,
     color: Colors.text,
     textTransform: "capitalize",
-    marginBottom: 4,
+    marginBottom: 2,
   },
-  tagRow: {
-    flexDirection: "row",
-    gap: 6,
-    marginBottom: 4,
-  },
-  tag: {
-    backgroundColor: `${Colors.primary}15`,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-  },
-  tagText: {
+  exerciseMeta: {
     fontFamily: Fonts.body.medium,
-    fontSize: 10,
-    color: Colors.primary,
+    fontSize: FontSizes.xs,
+    color: Colors.textSecondary,
     textTransform: "capitalize",
+    marginBottom: 2,
   },
-  targetText: {
+  exerciseTarget: {
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.xs,
-    color: Colors.textMuted,
+    color: Colors.primary,
     textTransform: "capitalize",
   },
 });
