@@ -18,7 +18,7 @@ import {
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { onAuthStateChanged, User } from "firebase/auth";
+import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -46,15 +46,26 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    let isFirstAuthEvent = true;
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
       if (firebaseUser) {
         const snap = await getDoc(doc(db, "users", firebaseUser.uid));
         const data = snap.data();
-        setOnboardingDone(!!(data?.fitnessLevel && data?.goal && data?.env));
+        const done = !!(data?.fitnessLevel && data?.goal && data?.env);
+
+        if (isFirstAuthEvent && !done) {
+          isFirstAuthEvent = false;
+          await signOut(auth);
+          return;
+        }
+
+        setUser(firebaseUser);
+        setOnboardingDone(done);
       } else {
+        setUser(null);
         setOnboardingDone(null);
       }
+      isFirstAuthEvent = false;
       setAuthReady(true);
     });
     return unsubscribe;

@@ -1,13 +1,13 @@
-import { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import StepHeader from "@/components/onboarding/StepHeader";
+import Button from "@/components/ui/Button";
+import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, updateDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
-import { Colors, Fonts, FontSizes, Spacing, BorderRadius } from "@/constants/theme";
-import Button from "@/components/ui/Button";
-import StepHeader from "@/components/onboarding/StepHeader";
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 const DURATIONS = [30, 45, 60, 90];
 
@@ -63,14 +63,14 @@ export default function ProfileSetupScreen() {
         <Text style={styles.subtitle}>Let's refine your profile for high-{"\n"}precision AI calibration.</Text>
 
         {/* Age */}
-        <View style={styles.card}>
+        <View style={styles.compactCard}>
           <View style={styles.cardHeader}>
             <Text style={styles.cardLabel}>YOUR AGE</Text>
             <Text style={styles.cardValue}>{age}</Text>
           </View>
           <View style={styles.sliderRow}>
             <TouchableOpacity style={styles.stepButton} onPress={() => setAge(Math.max(14, age - 1))}>
-              <Ionicons name="remove" size={20} color={Colors.text} />
+              <Ionicons name="remove" size={18} color={Colors.text} />
             </TouchableOpacity>
             <Slider
               style={styles.slider}
@@ -87,16 +87,19 @@ export default function ProfileSetupScreen() {
               style={[styles.stepButton, styles.stepButtonPlus]}
               onPress={() => setAge(Math.min(80, age + 1))}
             >
-              <Ionicons name="add" size={20} color={Colors.background} />
+              <Ionicons name="add" size={18} color={Colors.background} />
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Height & Weight */}
         <View style={styles.row}>
-          <View style={[styles.card, styles.halfCard]}>
-            <Text style={styles.cardLabelCenter}>HEIGHT (CM)</Text>
-            <Text style={styles.bigValue}>{height}</Text>
+          <View style={[styles.compactCard, styles.halfCard]}>
+            <Text style={styles.cardLabelCenter}>HEIGHT</Text>
+            <View style={styles.halfValueRow}>
+              <Text style={styles.halfValue}>{height}</Text>
+              <Text style={styles.halfUnit}>cm</Text>
+            </View>
             <Slider
               style={styles.sliderSmall}
               minimumValue={140}
@@ -108,21 +111,49 @@ export default function ProfileSetupScreen() {
               maximumTrackTintColor={Colors.border}
               thumbTintColor={Colors.primary}
             />
+            <View style={styles.halfButtons}>
+              <TouchableOpacity style={styles.miniButton} onPress={() => setHeight(Math.max(140, height - 1))}>
+                <Ionicons name="remove" size={16} color={Colors.text} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.miniButton, styles.miniButtonPlus]}
+                onPress={() => setHeight(Math.min(220, height + 1))}
+              >
+                <Ionicons name="add" size={16} color={Colors.background} />
+              </TouchableOpacity>
+            </View>
           </View>
-          <View style={[styles.card, styles.halfCard]}>
-            <Text style={styles.cardLabelCenter}>WEIGHT (KG)</Text>
-            <Text style={styles.bigValue}>{weight.toFixed(1)}</Text>
+          <View style={[styles.compactCard, styles.halfCard]}>
+            <Text style={styles.cardLabelCenter}>WEIGHT</Text>
+            <View style={styles.halfValueRow}>
+              <Text style={styles.halfValue}>{weight.toFixed(1)}</Text>
+              <Text style={styles.halfUnit}>kg</Text>
+            </View>
             <Slider
               style={styles.sliderSmall}
               minimumValue={30}
               maximumValue={200}
               step={0.5}
               value={weight}
-              onValueChange={setWeight}
+              onValueChange={(v: number) => setWeight(parseFloat(v.toFixed(1)))}
               minimumTrackTintColor={Colors.primary}
               maximumTrackTintColor={Colors.border}
               thumbTintColor={Colors.primary}
             />
+            <View style={styles.halfButtons}>
+              <TouchableOpacity
+                style={styles.miniButton}
+                onPress={() => setWeight(Math.max(30, parseFloat((weight - 0.5).toFixed(1))))}
+              >
+                <Ionicons name="remove" size={16} color={Colors.text} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.miniButton, styles.miniButtonPlus]}
+                onPress={() => setWeight(Math.min(200, parseFloat((weight + 0.5).toFixed(1))))}
+              >
+                <Ionicons name="add" size={16} color={Colors.background} />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -183,11 +214,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     marginBottom: Spacing.xl,
   },
-  card: {
+  compactCard: {
     backgroundColor: Colors.surface,
     borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-    marginBottom: Spacing.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
     borderWidth: 1,
     borderColor: Colors.border,
   },
@@ -195,7 +226,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
   },
   cardLabel: {
     fontFamily: Fonts.body.bold,
@@ -214,8 +245,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   stepButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     backgroundColor: Colors.surfaceLight,
     justifyContent: "center",
@@ -226,12 +257,12 @@ const styles = StyleSheet.create({
   },
   slider: {
     flex: 1,
-    height: 40,
+    height: 36,
   },
   row: {
     flexDirection: "row",
-    gap: Spacing.md,
-    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
   halfCard: {
     flex: 1,
@@ -239,24 +270,49 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   cardLabelCenter: {
-    fontFamily: Fonts.body.semiBold,
+    fontFamily: Fonts.body.bold,
     fontSize: FontSizes.xs,
     color: Colors.textSecondary,
-    letterSpacing: 1,
-    marginBottom: Spacing.sm,
+    letterSpacing: 1.2,
   },
-  bigValue: {
+  halfValueRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 3,
+    marginVertical: Spacing.xs,
+  },
+  halfValue: {
     fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes["3xl"],
-    color: Colors.text,
-    marginBottom: Spacing.sm,
+    fontSize: FontSizes["2xl"],
+    color: Colors.primary,
+  },
+  halfUnit: {
+    fontFamily: Fonts.body.medium,
+    fontSize: FontSizes.xs,
+    color: Colors.textSecondary,
   },
   sliderSmall: {
     width: "100%",
-    height: 30,
+    height: 28,
+  },
+  halfButtons: {
+    flexDirection: "row",
+    gap: Spacing["4xl"],
+    marginTop: Spacing.xs,
+  },
+  miniButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: Colors.surfaceLight,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  miniButtonPlus: {
+    backgroundColor: Colors.primary,
   },
   durationSection: {
-    marginTop: Spacing.sm,
+    marginTop: Spacing.xs,
   },
   durationTitle: {
     fontFamily: Fonts.body.bold,
@@ -268,7 +324,7 @@ const styles = StyleSheet.create({
   durationGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: Spacing.md,
+    gap: Spacing.sm,
   },
   durationCard: {
     width: "47%",
@@ -276,7 +332,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: Spacing.lg,
+    padding: Spacing.md,
     alignItems: "center",
     justifyContent: "center",
   },
