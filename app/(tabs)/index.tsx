@@ -3,7 +3,8 @@ import { auth, db } from "@/lib/firebase";
 import { generateWorkout } from "@/lib/openai";
 import { UserProfile, Workout } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { useRouter } from "expo-router";
+import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,11 +30,13 @@ function formatDate(): string {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [userName, setUserName] = useState("User");
   const [error, setError] = useState<string | null>(null);
+  const [activeSession, setActiveSession] = useState<Record<string, unknown> | null>(null);
 
   const loadWorkout = useCallback(async (forceNew = false) => {
     const user = auth.currentUser;
@@ -46,6 +49,9 @@ export default function HomeScreen() {
       if (!userData) return;
 
       setUserName(userData.displayName ?? user.displayName ?? "User");
+
+      const activeSnap = await getDoc(doc(db, "users", user.uid, "activeSession", "current"));
+      setActiveSession(activeSnap.exists() ? (activeSnap.data() as Record<string, unknown>) : null);
 
       const today = getTodayString();
       const workoutRef = doc(db, "users", user.uid, "workouts", today);
@@ -155,6 +161,56 @@ export default function HomeScreen() {
                 <Ionicons name="sparkles" size={14} color={Colors.primary} />
                 <Text style={styles.tipText}>{workout.aiTip}</Text>
               </View>
+
+              {activeSession ? (
+                <View style={styles.resumeRow}>
+                  <TouchableOpacity
+                    style={styles.resumeButton}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/workout/session",
+                        params: {
+                          workout: JSON.stringify(activeSession.workout),
+                          resume: JSON.stringify({
+                            exerciseLogs: activeSession.exerciseLogs,
+                            currentExIndex: activeSession.currentExIndex,
+                            currentSetIndex: activeSession.currentSetIndex,
+                            elapsedSeconds: activeSession.elapsedSeconds,
+                          }),
+                        },
+                      })
+                    }
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="play-circle" size={22} color={Colors.background} />
+                    <Text style={styles.startWorkoutText}>RESUME WORKOUT</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.discardButton}
+                    onPress={async () => {
+                      const user = auth.currentUser;
+                      if (user) await deleteDoc(doc(db, "users", user.uid, "activeSession", "current")).catch(() => {});
+                      setActiveSession(null);
+                    }}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={Colors.error} />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.startWorkoutButton}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/workout/session",
+                      params: { workout: JSON.stringify(workout) },
+                    })
+                  }
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="play-circle" size={22} color={Colors.background} />
+                  <Text style={styles.startWorkoutText}>START WORKOUT</Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             <View style={styles.sectionHeader}>
@@ -392,6 +448,47 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.sm,
     color: Colors.textSecondary,
     flex: 1,
+  },
+  startWorkoutButton: {
+    backgroundColor: Colors.primary,
+    height: 52,
+    borderRadius: BorderRadius.md,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  startWorkoutText: {
+    fontFamily: Fonts.heading.bold,
+    fontSize: FontSizes.md,
+    color: Colors.background,
+    letterSpacing: 1,
+  },
+  resumeRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  resumeButton: {
+    flex: 1,
+    backgroundColor: Colors.primary,
+    height: 52,
+    borderRadius: BorderRadius.md,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  discardButton: {
+    width: 52,
+    height: 52,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   // Section

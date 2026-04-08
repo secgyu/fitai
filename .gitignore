@@ -39,6 +39,10 @@ yarn-error.*
 
 app-example
 
+# Cursor / project docs (개인 설정)
+.cursorrules
+docs/
+
 # generated native folders
 /ios
 /android
