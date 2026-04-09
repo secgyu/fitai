@@ -1,11 +1,15 @@
 import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
-import { auth, db } from "@/lib/firebase";
+import { auth, db, storage } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -27,6 +31,8 @@ export default function EditProfileScreen() {
   const [bio, setBio] = useState("");
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
+  const [photoURL, setPhotoURL] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const { showAlert } = useAlert();
 
@@ -41,8 +47,40 @@ export default function EditProfileScreen() {
       setBio(data.bio || "");
       setWeight(data.weight?.toString() || "");
       setHeight(data.height?.toString() || "");
+      if (data.photoURL) setPhotoURL(data.photoURL);
     })();
   }, [user]);
+
+  const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      showAlert("Permission Required", "Please allow photo library access in Settings.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (result.canceled || !result.assets[0]) return;
+
+    setUploading(true);
+    try {
+      const uri = result.assets[0].uri;
+      const response = await fetch(uri);
+      const blob = await response.blob();
+      const storageRef = ref(storage, `avatars/${user!.uid}.jpg`);
+      await uploadBytes(storageRef, blob);
+      const downloadURL = await getDownloadURL(storageRef);
+      await updateDoc(doc(db, "users", user!.uid), { photoURL: downloadURL });
+      setPhotoURL(downloadURL);
+    } catch {
+      showAlert("Error", "Failed to upload photo.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!user) return;
@@ -82,12 +120,24 @@ export default function EditProfileScreen() {
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          <View style={styles.avatarSection}>
+          <TouchableOpacity style={styles.avatarSection} onPress={pickImage} activeOpacity={0.7}>
             <View style={styles.avatarCircle}>
-              <Ionicons name="person" size={40} color={Colors.textMuted} />
+              {photoURL ? (
+                <Image source={{ uri: photoURL }} style={styles.avatarImage} />
+              ) : (
+                <Ionicons name="person" size={40} color={Colors.textMuted} />
+              )}
+              {uploading && (
+                <View style={styles.avatarOverlay}>
+                  <ActivityIndicator color={Colors.primary} />
+                </View>
+              )}
+              <View style={styles.cameraBadge}>
+                <Ionicons name="camera" size={14} color={Colors.background} />
+              </View>
             </View>
-            <Text style={styles.changePhotoText}>Change Photo</Text>
-          </View>
+            <Text style={styles.changePhotoText}>{uploading ? "Uploading..." : "Change Photo"}</Text>
+          </TouchableOpacity>
 
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>DISPLAY NAME</Text>
@@ -182,6 +232,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: Spacing.sm,
+    overflow: "hidden",
+  },
+  avatarImage: { width: 100, height: 100, borderRadius: 50 },
+  avatarOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 50,
+  },
+  cameraBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: Colors.background,
   },
   changePhotoText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.primary },
 

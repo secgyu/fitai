@@ -1,9 +1,9 @@
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -30,19 +30,19 @@ export default function ProfileScreen() {
   const [workoutCount, setWorkoutCount] = useState(0);
   const [postsView, setPostsView] = useState<"grid" | "video">("grid");
 
-  useEffect(() => {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    (async () => {
-      const snap = await getDoc(doc(db, "users", user.uid));
-      if (snap.exists()) setProfile(snap.data() as UserProfile);
-
-      const sessionsQ = query(collection(db, "sessions"), where("userId", "==", user.uid));
-      const sessionsSnap = await getDocs(sessionsQ);
-      setWorkoutCount(sessionsSnap.size);
-    })();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const user = auth.currentUser;
+      if (!user) return;
+      (async () => {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists()) setProfile(snap.data() as UserProfile);
+        const sessionsQ = query(collection(db, "sessions"), where("userId", "==", user.uid));
+        const sessionsSnap = await getDocs(sessionsQ);
+        setWorkoutCount(sessionsSnap.size);
+      })();
+    }, []),
+  );
 
   const user = auth.currentUser;
   const displayName = profile?.displayName || user?.displayName || "User";
@@ -87,8 +87,8 @@ export default function ProfileScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.avatarSection}>
           <TouchableOpacity style={styles.avatarRing} onPress={() => router.push("/profile/edit")} activeOpacity={0.8}>
-            {user?.photoURL ? (
-              <Image source={{ uri: user.photoURL }} style={styles.avatar} />
+            {profile?.photoURL ? (
+              <Image source={{ uri: profile.photoURL }} style={styles.avatar} />
             ) : (
               <View style={styles.avatarPlaceholder}>
                 <Ionicons name="person" size={40} color={Colors.textMuted} />
