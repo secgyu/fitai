@@ -28,6 +28,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [workoutCount, setWorkoutCount] = useState(0);
+  const [postsView, setPostsView] = useState<"grid" | "video">("grid");
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -85,7 +86,7 @@ export default function ProfileScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.avatarSection}>
-          <View style={styles.avatarRing}>
+          <TouchableOpacity style={styles.avatarRing} onPress={() => router.push("/profile/edit")} activeOpacity={0.8}>
             {user?.photoURL ? (
               <Image source={{ uri: user.photoURL }} style={styles.avatar} />
             ) : (
@@ -96,7 +97,7 @@ export default function ProfileScreen() {
             <View style={styles.cameraBadge}>
               <Ionicons name="camera" size={12} color={Colors.background} />
             </View>
-          </View>
+          </TouchableOpacity>
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.username}>{username}</Text>
           <Text style={styles.bio}>
@@ -136,7 +137,7 @@ export default function ProfileScreen() {
         <View style={styles.bodyStatsCard}>
           <View style={styles.bodyStatsHeader}>
             <Text style={styles.bodyStatsTitle}>Body Stats</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push("/profile/settings")}>
               <Text style={styles.updateLink}>Update Stats →</Text>
             </TouchableOpacity>
           </View>
@@ -166,11 +167,15 @@ export default function ProfileScreen() {
           <View style={styles.postsHeader}>
             <Text style={styles.postsTitle}>My Posts</Text>
             <View style={styles.postsToggle}>
-              <TouchableOpacity style={styles.postsToggleBtn}>
-                <Ionicons name="grid" size={18} color={Colors.primary} />
+              <TouchableOpacity style={styles.postsToggleBtn} onPress={() => setPostsView("grid")}>
+                <Ionicons name="grid" size={18} color={postsView === "grid" ? Colors.primary : Colors.textMuted} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.postsToggleBtn}>
-                <Ionicons name="videocam-outline" size={18} color={Colors.textMuted} />
+              <TouchableOpacity style={styles.postsToggleBtn} onPress={() => setPostsView("video")}>
+                <Ionicons
+                  name="videocam-outline"
+                  size={18}
+                  color={postsView === "video" ? Colors.primary : Colors.textMuted}
+                />
               </TouchableOpacity>
             </View>
           </View>

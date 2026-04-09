@@ -90,6 +90,34 @@ export default function NotificationsScreen() {
     );
   };
 
+  const handleNotificationPress = (item: Notification) => {
+    setNotifications((prev) =>
+      prev.map((section) => ({
+        ...section,
+        items: section.items.map((n) => (n.id === item.id ? { ...n, unread: false } : n)),
+      })),
+    );
+
+    switch (item.type) {
+      case "streak":
+      case "report":
+        router.push("/(tabs)/record");
+        break;
+      case "comment":
+        router.push("/social/post-detail");
+        break;
+      case "ai":
+        router.push("/social/ai-chat");
+        break;
+      case "follow":
+        router.push("/(tabs)/profile");
+        break;
+      case "pr":
+        router.push("/(tabs)/record");
+        break;
+    }
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
       <View style={styles.header}>
@@ -111,6 +139,7 @@ export default function NotificationsScreen() {
                 key={item.id}
                 style={[styles.notifCard, item.highlight && styles.notifHighlight]}
                 activeOpacity={0.7}
+                onPress={() => handleNotificationPress(item)}
               >
                 {item.unread && <View style={styles.unreadDot} />}
 

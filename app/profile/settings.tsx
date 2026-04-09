@@ -112,7 +112,6 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
           <Ionicons name="chevron-back" size={24} color={Colors.text} />
@@ -122,7 +121,6 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Profile Card */}
         <View style={styles.profileCard}>
           {photoURL ? (
             <Image source={{ uri: photoURL }} style={styles.profileAvatar} />
@@ -134,13 +132,12 @@ export default function SettingsScreen() {
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>{displayName}</Text>
             <Text style={styles.profileEmail}>{user?.email}</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push("/profile/edit")}>
               <Text style={styles.editProfileLink}>Edit Profile →</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Preferences */}
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.sectionCard}>
           <View style={styles.settingsRow}>
@@ -191,7 +188,6 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* Connected Apps */}
         <Text style={styles.sectionLabel}>CONNECTED APPS</Text>
         <View style={styles.sectionCard}>
           <View style={styles.settingsRow}>
@@ -208,7 +204,10 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.settingsRow}>
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => Alert.alert("Apple Health", "Apple Health integration is coming soon.")}
+          >
             <View style={styles.settingsLeft}>
               <View style={[styles.appIcon, { backgroundColor: "#FF2D55" }]}>
                 <Ionicons name="heart" size={14} color={Colors.white} />
@@ -219,7 +218,10 @@ export default function SettingsScreen() {
           </TouchableOpacity>
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.settingsRow}>
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => Alert.alert("Galaxy Watch", "Galaxy Watch integration is coming soon.")}
+          >
             <View style={styles.settingsLeft}>
               <View style={[styles.appIcon, { backgroundColor: Colors.textSecondary }]}>
                 <Ionicons name="watch-outline" size={14} color={Colors.white} />
@@ -230,7 +232,6 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Account */}
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.sectionCard}>
           <TouchableOpacity style={styles.settingsRow} onPress={handleChangePassword}>
@@ -249,7 +250,6 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Log Out */}
         <TouchableOpacity style={styles.logoutButton} onPress={handleSignOut} activeOpacity={0.8}>
           <Ionicons name="log-out-outline" size={20} color={Colors.error} />
           <Text style={styles.logoutText}>Log Out</Text>

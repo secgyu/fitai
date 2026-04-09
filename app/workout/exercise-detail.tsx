@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Tab = "howto" | "tips" | "history";
@@ -61,6 +61,8 @@ export default function ExerciseDetailScreen() {
     })();
   }, [exercise]);
 
+  const [isBookmarked, setIsBookmarked] = useState(false);
+
   if (!exercise) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }, styles.centered]}>
@@ -91,8 +93,15 @@ export default function ExerciseDetailScreen() {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {displayName}
         </Text>
-        <TouchableOpacity hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="bookmark-outline" size={22} color={Colors.text} />
+        <TouchableOpacity
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          onPress={() => setIsBookmarked(!isBookmarked)}
+        >
+          <Ionicons
+            name={isBookmarked ? "bookmark" : "bookmark-outline"}
+            size={22}
+            color={isBookmarked ? Colors.primary : Colors.text}
+          />
         </TouchableOpacity>
       </View>
 
@@ -225,7 +234,15 @@ export default function ExerciseDetailScreen() {
       </ScrollView>
 
       <View style={[styles.bottomAction, { paddingBottom: insets.bottom + Spacing.sm }]}>
-        <TouchableOpacity style={styles.addButton} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.addButton}
+          activeOpacity={0.8}
+          onPress={() => {
+            Alert.alert("Added", `${displayName} has been added to your workout.`, [
+              { text: "OK", onPress: () => router.back() },
+            ]);
+          }}
+        >
           <Ionicons name="add" size={20} color={Colors.background} />
           <Text style={styles.addButtonText}>Add to Workout</Text>
         </TouchableOpacity>

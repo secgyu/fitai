@@ -2,7 +2,7 @@ import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/the
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FeedTab = "foryou" | "following" | "challenges";
@@ -72,6 +72,8 @@ export default function SocialScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<FeedTab>("foryou");
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
+  const [bookmarkedPosts, setBookmarkedPosts] = useState<Set<string>>(new Set());
+  const [followedUsers, setFollowedUsers] = useState<Set<string>>(new Set());
 
   const toggleLike = (id: string) => {
     setLikedPosts((prev) => {
@@ -80,6 +82,32 @@ export default function SocialScreen() {
       else next.add(id);
       return next;
     });
+  };
+
+  const toggleBookmark = (id: string) => {
+    setBookmarkedPosts((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleFollow = (username: string) => {
+    setFollowedUsers((prev) => {
+      const next = new Set(prev);
+      if (next.has(username)) next.delete(username);
+      else next.add(username);
+      return next;
+    });
+  };
+
+  const showPostMenu = (post: MockPost) => {
+    Alert.alert(post.username, "", [
+      { text: "Report", style: "destructive" },
+      { text: "Copy Link", onPress: () => Share.share({ message: `${post.username}: ${post.caption}` }) },
+      { text: "Cancel", style: "cancel" },
+    ]);
   };
 
   const renderPost = (post: MockPost) => {
@@ -96,15 +124,28 @@ export default function SocialScreen() {
               <Text style={styles.authorTime}>{post.timeAgo}</Text>
             </View>
           </View>
-          {post.id === "1" ? (
-            <TouchableOpacity style={styles.followBtn}>
-              <Text style={styles.followBtnText}>FOLLOW</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity hitSlop={10}>
+          <View style={styles.authorActions}>
+            {followedUsers.has(post.username) ? (
+              <TouchableOpacity
+                style={styles.followingBtn}
+                onPress={() =>
+                  Alert.alert("Unfollow", `Unfollow ${post.username}?`, [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Unfollow", style: "destructive", onPress: () => toggleFollow(post.username) },
+                  ])
+                }
+              >
+                <Text style={styles.followingBtnText}>FOLLOWING</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.followBtn} onPress={() => toggleFollow(post.username)}>
+                <Text style={styles.followBtnText}>FOLLOW</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity hitSlop={10} onPress={() => showPostMenu(post)}>
               <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textMuted} />
             </TouchableOpacity>
-          )}
+          </View>
         </View>
 
         {post.workoutTitle && (
@@ -199,8 +240,12 @@ export default function SocialScreen() {
               <Ionicons name="share-social-outline" size={20} color={Colors.textSecondary} />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity hitSlop={10}>
-            <Ionicons name="bookmark-outline" size={20} color={Colors.textSecondary} />
+          <TouchableOpacity hitSlop={10} onPress={() => toggleBookmark(post.id)}>
+            <Ionicons
+              name={bookmarkedPosts.has(post.id) ? "bookmark" : "bookmark-outline"}
+              size={20}
+              color={bookmarkedPosts.has(post.id) ? Colors.primary : Colors.textSecondary}
+            />
           </TouchableOpacity>
         </View>
       </View>
@@ -211,13 +256,23 @@ export default function SocialScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity hitSlop={10}>
+          <TouchableOpacity
+            hitSlop={10}
+            onPress={() =>
+              Alert.alert("Menu", "", [
+                { text: "My Profile", onPress: () => router.push("/(tabs)/profile") },
+                { text: "Settings", onPress: () => router.push("/profile/settings") },
+                { text: "AI Chat", onPress: () => router.push("/social/ai-chat") },
+                { text: "Cancel", style: "cancel" },
+              ])
+            }
+          >
             <Ionicons name="menu" size={24} color={Colors.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Community</Text>
         </View>
         <View style={styles.headerRight}>
-          <TouchableOpacity hitSlop={10}>
+          <TouchableOpacity hitSlop={10} onPress={() => router.push("/(tabs)/explore")}>
             <Ionicons name="search-outline" size={22} color={Colors.text} />
           </TouchableOpacity>
           <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/create-routine")}>
@@ -313,6 +368,7 @@ const styles = StyleSheet.create({
   },
   authorName: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
   authorTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
+  authorActions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   followBtn: {
     borderWidth: 1,
     borderColor: Colors.text,
@@ -321,6 +377,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   followBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.text },
+  followingBtn: {
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    backgroundColor: `${Colors.primary}15`,
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 4,
+  },
+  followingBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.primary },
 
   workoutCard: {
     backgroundColor: Colors.surface,

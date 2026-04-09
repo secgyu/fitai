@@ -27,6 +27,7 @@ export default function CreateRoutineScreen() {
     { id: "2", name: "Cable Fly", sets: 4, reps: 12, weight: 15 },
   ]);
   const [saving, setSaving] = useState(false);
+  const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
 
   const addExercise = () => {
     setExercises([...exercises, { id: Date.now().toString(), name: "", sets: 3, reps: 10, weight: 0 }]);
@@ -140,8 +141,15 @@ export default function CreateRoutineScreen() {
                 </Text>
               </View>
               <View style={styles.exerciseActions}>
-                <TouchableOpacity hitSlop={8}>
-                  <Ionicons name="pencil-outline" size={18} color={Colors.textSecondary} />
+                <TouchableOpacity
+                  hitSlop={8}
+                  onPress={() => setExpandedExercise(expandedExercise === ex.id ? null : ex.id)}
+                >
+                  <Ionicons
+                    name={expandedExercise === ex.id ? "chevron-up" : "pencil-outline"}
+                    size={18}
+                    color={expandedExercise === ex.id ? Colors.primary : Colors.textSecondary}
+                  />
                 </TouchableOpacity>
                 <TouchableOpacity hitSlop={8} onPress={() => removeExercise(ex.id)}>
                   <Ionicons name="trash-outline" size={18} color={Colors.error} />
@@ -153,44 +161,46 @@ export default function CreateRoutineScreen() {
               <Text style={styles.addSetText}>+ ADD SET</Text>
             </TouchableOpacity>
 
-            <View style={styles.inlineEditors}>
-              <View style={styles.editorItem}>
-                <Text style={styles.editorLabel}>Sets</Text>
-                <View style={styles.editorRow}>
-                  <TouchableOpacity onPress={() => updateExercise(ex.id, "sets", Math.max(1, ex.sets - 1))}>
-                    <Ionicons name="remove-circle-outline" size={22} color={Colors.textMuted} />
-                  </TouchableOpacity>
-                  <Text style={styles.editorValue}>{ex.sets}</Text>
-                  <TouchableOpacity onPress={() => updateExercise(ex.id, "sets", ex.sets + 1)}>
-                    <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
-                  </TouchableOpacity>
+            {expandedExercise === ex.id && (
+              <View style={styles.inlineEditors}>
+                <View style={styles.editorItem}>
+                  <Text style={styles.editorLabel}>Sets</Text>
+                  <View style={styles.editorRow}>
+                    <TouchableOpacity onPress={() => updateExercise(ex.id, "sets", Math.max(1, ex.sets - 1))}>
+                      <Ionicons name="remove-circle-outline" size={22} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                    <Text style={styles.editorValue}>{ex.sets}</Text>
+                    <TouchableOpacity onPress={() => updateExercise(ex.id, "sets", ex.sets + 1)}>
+                      <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                <View style={styles.editorItem}>
+                  <Text style={styles.editorLabel}>Reps</Text>
+                  <View style={styles.editorRow}>
+                    <TouchableOpacity onPress={() => updateExercise(ex.id, "reps", Math.max(1, ex.reps - 1))}>
+                      <Ionicons name="remove-circle-outline" size={22} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                    <Text style={styles.editorValue}>{ex.reps}</Text>
+                    <TouchableOpacity onPress={() => updateExercise(ex.id, "reps", ex.reps + 1)}>
+                      <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                <View style={styles.editorItem}>
+                  <Text style={styles.editorLabel}>Weight</Text>
+                  <View style={styles.editorRow}>
+                    <TouchableOpacity onPress={() => updateExercise(ex.id, "weight", Math.max(0, ex.weight - 2.5))}>
+                      <Ionicons name="remove-circle-outline" size={22} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                    <Text style={styles.editorValue}>{ex.weight}</Text>
+                    <TouchableOpacity onPress={() => updateExercise(ex.id, "weight", ex.weight + 2.5)}>
+                      <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
-              <View style={styles.editorItem}>
-                <Text style={styles.editorLabel}>Reps</Text>
-                <View style={styles.editorRow}>
-                  <TouchableOpacity onPress={() => updateExercise(ex.id, "reps", Math.max(1, ex.reps - 1))}>
-                    <Ionicons name="remove-circle-outline" size={22} color={Colors.textMuted} />
-                  </TouchableOpacity>
-                  <Text style={styles.editorValue}>{ex.reps}</Text>
-                  <TouchableOpacity onPress={() => updateExercise(ex.id, "reps", ex.reps + 1)}>
-                    <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-              <View style={styles.editorItem}>
-                <Text style={styles.editorLabel}>Weight</Text>
-                <View style={styles.editorRow}>
-                  <TouchableOpacity onPress={() => updateExercise(ex.id, "weight", Math.max(0, ex.weight - 2.5))}>
-                    <Ionicons name="remove-circle-outline" size={22} color={Colors.textMuted} />
-                  </TouchableOpacity>
-                  <Text style={styles.editorValue}>{ex.weight}</Text>
-                  <TouchableOpacity onPress={() => updateExercise(ex.id, "weight", ex.weight + 2.5)}>
-                    <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
+            )}
           </View>
         ))}
 
@@ -207,7 +217,21 @@ export default function CreateRoutineScreen() {
             Total: {exercises.length} exercises · ~{Math.round(estimatedMinutes)} min
           </Text>
         </View>
-        <TouchableOpacity style={styles.startBtn} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.startBtn}
+          activeOpacity={0.8}
+          onPress={async () => {
+            if (!routineName.trim()) {
+              Alert.alert("Error", "Please enter a routine name first.");
+              return;
+            }
+            if (exercises.some((e) => !e.name.trim())) {
+              Alert.alert("Error", "Please fill in all exercise names.");
+              return;
+            }
+            await handleSave();
+          }}
+        >
           <Text style={styles.startBtnText}>Start Workout</Text>
           <Ionicons name="arrow-forward" size={20} color={Colors.background} />
         </TouchableOpacity>
