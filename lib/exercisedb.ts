@@ -27,35 +27,53 @@ export function getExerciseImageUrl(exerciseId: string, resolution: 180 | 360 = 
 const cache = new Map<string, { data: ExerciseDBItem[]; ts: number }>();
 const CACHE_TTL = 1000 * 60 * 30;
 
-async function fetchWithCache(url: string): Promise<ExerciseDBItem[]> {
-  const cached = cache.get(url);
+const PAGE_SIZE = 10;
+
+async function fetchPaginated(baseUrl: string, totalTarget: number): Promise<ExerciseDBItem[]> {
+  const cacheKey = `paginated:${baseUrl}:${totalTarget}`;
+  const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
 
-  const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error(`ExerciseDB error: ${res.status}`);
-  const data: ExerciseDBItem[] = await res.json();
-  cache.set(url, { data, ts: Date.now() });
-  return data;
+  const allResults: ExerciseDBItem[] = [];
+  let offset = 0;
+
+  while (allResults.length < totalTarget) {
+    const url = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}offset=${offset}&limit=${PAGE_SIZE}`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) break;
+    const data: ExerciseDBItem[] = await res.json();
+    if (data.length === 0) break;
+    allResults.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    offset += PAGE_SIZE;
+  }
+
+  cache.set(cacheKey, { data: allResults, ts: Date.now() });
+  return allResults;
+}
+
+export async function getAllExercises(total = 100): Promise<ExerciseDBItem[]> {
+  return fetchPaginated(`${BASE_URL}/exercises`, total);
 }
 
 export async function searchExerciseByName(name: string): Promise<ExerciseDBItem[]> {
   const encoded = encodeURIComponent(name.toLowerCase());
-  return fetchWithCache(`${BASE_URL}/exercises/name/${encoded}?offset=0&limit=10`);
+  return fetchPaginated(`${BASE_URL}/exercises/name/${encoded}`, 50);
 }
 
 export async function getExercisesByBodyPart(bodyPart: string): Promise<ExerciseDBItem[]> {
   const encoded = encodeURIComponent(bodyPart.toLowerCase());
-  return fetchWithCache(`${BASE_URL}/exercises/bodyPart/${encoded}?offset=0&limit=20`);
+  return fetchPaginated(`${BASE_URL}/exercises/bodyPart/${encoded}`, 100);
 }
 
 export async function getExercisesByTarget(target: string): Promise<ExerciseDBItem[]> {
   const encoded = encodeURIComponent(target.toLowerCase());
-  return fetchWithCache(`${BASE_URL}/exercises/target/${encoded}?offset=0&limit=20`);
+  return fetchPaginated(`${BASE_URL}/exercises/target/${encoded}`, 100);
 }
 
 export async function getExercisesByEquipment(equipment: string): Promise<ExerciseDBItem[]> {
   const encoded = encodeURIComponent(equipment.toLowerCase());
-  return fetchWithCache(`${BASE_URL}/exercises/equipment/${encoded}?offset=0&limit=20`);
+  return fetchPaginated(`${BASE_URL}/exercises/equipment/${encoded}`, 100);
 }
 
 export async function getBodyPartList(): Promise<string[]> {

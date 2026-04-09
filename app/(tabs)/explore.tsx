@@ -1,6 +1,7 @@
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import {
   ExerciseDBItem,
+  getAllExercises,
   getExerciseImageUrl,
   getExercisesByBodyPart,
   getExercisesByEquipment,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/exercisedb";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -51,8 +52,21 @@ export default function ExploreScreen() {
   const [selectedPart, setSelectedPart] = useState("all");
   const [selectedEquip, setSelectedEquip] = useState("all");
   const [exercises, setExercises] = useState<ExerciseDBItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [searched, setSearched] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const results = await getAllExercises();
+        setExercises(results);
+      } catch {
+        setExercises([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   const handleSearch = useCallback(async () => {
     if (!query.trim()) return;
@@ -72,22 +86,19 @@ export default function ExploreScreen() {
 
   const handleFilter = useCallback(async (part: string, equip: string) => {
     setQuery("");
-    if (part === "all" && equip === "all") {
-      setExercises([]);
-      setSearched(false);
-      return;
-    }
     setLoading(true);
     setSearched(true);
     try {
       let results: ExerciseDBItem[];
-      if (part !== "all") {
+      if (part === "all" && equip === "all") {
+        results = await getAllExercises();
+      } else if (part !== "all") {
         results = await getExercisesByBodyPart(part);
+        if (equip !== "all") {
+          results = results.filter((e) => e.equipment.toLowerCase() === equip.toLowerCase());
+        }
       } else {
         results = await getExercisesByEquipment(equip);
-      }
-      if (part !== "all" && equip !== "all") {
-        results = results.filter((e) => e.equipment.toLowerCase() === equip.toLowerCase());
       }
       setExercises(results);
     } catch {
@@ -147,10 +158,19 @@ export default function ExploreScreen() {
         />
         {query.length > 0 && (
           <TouchableOpacity
-            onPress={() => {
+            onPress={async () => {
               setQuery("");
-              setExercises([]);
-              setSearched(false);
+              setSelectedPart("all");
+              setSelectedEquip("all");
+              setLoading(true);
+              try {
+                const results = await getAllExercises();
+                setExercises(results);
+              } catch {
+                setExercises([]);
+              } finally {
+                setLoading(false);
+              }
             }}
           >
             <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
@@ -218,8 +238,10 @@ export default function ExploreScreen() {
         </View>
       ) : (
         <View style={styles.resultsHeader}>
-          <Text style={styles.resultsTitle}>Recommended for You</Text>
-          <Text style={styles.resultsCount}>{exercises.length} results</Text>
+          <Text style={styles.resultsTitle}>
+            {selectedPart === "all" && selectedEquip === "all" ? "All Exercises" : "Results"}
+          </Text>
+          <Text style={styles.resultsCount}>{exercises.length} exercises</Text>
         </View>
       )}
     </>
