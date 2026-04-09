@@ -44,7 +44,7 @@ export default function AIChatScreen() {
     {
       id: "1",
       role: "assistant",
-      text: "Your Chest & Triceps routine is ready! 💪 Want me to swap any exercises?",
+      text: "Your Chest & Triceps routine is ready! Want me to swap any exercises?",
       time: now(),
     },
   ]);

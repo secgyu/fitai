@@ -29,14 +29,14 @@ const MOCK_POSTS: MockPost[] = [
     username: "jake_lifts",
     timeAgo: "2h ago",
     workoutTitle: "Chest & Triceps Day",
-    workoutBadges: ["🏆", "PR"],
+    workoutBadges: ["PR"],
     workoutStats: { duration: "58 min", volume: "3,240 kg", sets: "18 sets" },
     exercises: [
       { name: "Barbell Bench Press", detail: "100kg x 8" },
       { name: "Incline DB Flyes", detail: "24kg x 12" },
       { name: "Cable Tricep Pushdowns", detail: "45kg x 15" },
     ],
-    caption: "Hit a new bench PR today! Feeling unstoppable 🔥",
+    caption: "Hit a new bench PR today! Feeling unstoppable",
     likes: 24,
     comments: 8,
   },
@@ -45,7 +45,7 @@ const MOCK_POSTS: MockPost[] = [
     username: "sarah_fit_ai",
     timeAgo: "5h ago",
     hasImage: true,
-    caption: "Leg day never skipped 💪 Week 3 done",
+    caption: "Leg day never skipped — Week 3 done",
     likes: 142,
     comments: 19,
     aiAnalysis: "Form looks consistent with last week. Depth achieved: 95%",
@@ -61,7 +61,7 @@ const MOCK_POSTS: MockPost[] = [
       { name: "Pull-ups", detail: "BW x 12" },
       { name: "Squats", detail: "80kg x 10" },
     ],
-    caption: "Monday motivation! Started the week strong 💥",
+    caption: "Monday motivation! Started the week strong",
     likes: 67,
     comments: 5,
   },
@@ -117,6 +117,9 @@ export default function SocialScreen() {
               <Text style={styles.workoutTitle}>{post.workoutTitle}</Text>
               {post.workoutBadges && (
                 <View style={styles.badgeRow}>
+                  <View style={styles.badge}>
+                    <Ionicons name="trophy" size={12} color={Colors.primary} />
+                  </View>
                   {post.workoutBadges.map((b, i) => (
                     <View key={i} style={styles.badge}>
                       <Text style={styles.badgeText}>{b}</Text>
@@ -127,9 +130,18 @@ export default function SocialScreen() {
             </View>
             {post.workoutStats && (
               <View style={styles.workoutStatsRow}>
-                <Text style={styles.workoutStat}>⏱ {post.workoutStats.duration}</Text>
-                <Text style={styles.workoutStat}>🏋️ {post.workoutStats.volume}</Text>
-                <Text style={styles.workoutStat}>📋 {post.workoutStats.sets}</Text>
+                <View style={styles.workoutStatItem}>
+                  <Ionicons name="time-outline" size={14} color={Colors.textSecondary} />
+                  <Text style={styles.workoutStat}>{post.workoutStats.duration}</Text>
+                </View>
+                <View style={styles.workoutStatItem}>
+                  <Ionicons name="barbell-outline" size={14} color={Colors.textSecondary} />
+                  <Text style={styles.workoutStat}>{post.workoutStats.volume}</Text>
+                </View>
+                <View style={styles.workoutStatItem}>
+                  <Ionicons name="list-outline" size={14} color={Colors.textSecondary} />
+                  <Text style={styles.workoutStat}>{post.workoutStats.sets}</Text>
+                </View>
               </View>
             )}
             {post.exercises &&
@@ -336,6 +348,7 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: Fonts.body.bold, fontSize: 10, color: Colors.primary },
   workoutStatsRow: { flexDirection: "row", gap: Spacing.md, marginBottom: Spacing.sm },
+  workoutStatItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   workoutStat: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textSecondary },
   exerciseRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
   exerciseName: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },

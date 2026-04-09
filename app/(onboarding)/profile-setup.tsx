@@ -60,9 +60,8 @@ export default function ProfileSetupScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>Almost there!</Text>
-        <Text style={styles.subtitle}>Let's refine your profile for high-{"\n"}precision AI calibration.</Text>
+        <Text style={styles.subtitle}>Let&apos;s refine your profile for high-{"\n"}precision AI calibration.</Text>
 
-        {/* Age */}
         <View style={styles.compactCard}>
           <View style={styles.cardHeader}>
             <Text style={styles.cardLabel}>YOUR AGE</Text>
@@ -92,7 +91,6 @@ export default function ProfileSetupScreen() {
           </View>
         </View>
 
-        {/* Height & Weight */}
         <View style={styles.row}>
           <View style={[styles.compactCard, styles.halfCard]}>
             <Text style={styles.cardLabelCenter}>HEIGHT</Text>
@@ -157,7 +155,6 @@ export default function ProfileSetupScreen() {
           </View>
         </View>
 
-        {/* Duration */}
         <View style={styles.durationSection}>
           <Text style={styles.durationTitle}>TRAINING SESSION DURATION</Text>
           <View style={styles.durationGrid}>
@@ -182,7 +179,7 @@ export default function ProfileSetupScreen() {
       </ScrollView>
 
       <View style={styles.bottom}>
-        <Button title="START TRAINING  ⚡" onPress={handleFinish} loading={loading} />
+        <Button title="START TRAINING" onPress={handleFinish} loading={loading} />
       </View>
     </View>
   );

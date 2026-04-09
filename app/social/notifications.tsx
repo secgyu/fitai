@@ -9,7 +9,6 @@ interface Notification {
   id: string;
   type: "streak" | "comment" | "ai" | "follow" | "pr" | "report";
   icon: string;
-  emoji?: string;
   title: string;
   body?: string;
   timeAgo: string;
@@ -25,7 +24,6 @@ const MOCK_NOTIFICATIONS: { section: string; items: Notification[] }[] = [
         id: "1",
         type: "streak",
         icon: "flame",
-        emoji: "🔥",
         title: "Streak Alert",
         body: "Don't break your 12-day streak!",
         timeAgo: "1h ago",
@@ -44,7 +42,6 @@ const MOCK_NOTIFICATIONS: { section: string; items: Notification[] }[] = [
         id: "3",
         type: "ai",
         icon: "fitness",
-        emoji: "🤖",
         title: "FitAI",
         body: "Your Tuesday routine is ready",
         timeAgo: "3h ago",
@@ -68,7 +65,6 @@ const MOCK_NOTIFICATIONS: { section: string; items: Notification[] }[] = [
         id: "5",
         type: "pr",
         icon: "trophy",
-        emoji: "🏆",
         title: "New PR!",
         body: "100kg Bench Press",
         timeAgo: "22h ago",
@@ -119,11 +115,9 @@ export default function NotificationsScreen() {
                 {item.unread && <View style={styles.unreadDot} />}
 
                 <View style={styles.notifIcon}>
-                  {item.emoji ? (
-                    <Text style={styles.notifEmoji}>{item.emoji}</Text>
-                  ) : item.type === "comment" || item.type === "follow" ? (
+                  {item.type === "comment" || item.type === "follow" ? (
                     <View style={styles.notifAvatar}>
-                      <Ionicons name="person" size={16} color={Colors.textMuted} />
+                      <Ionicons name={item.icon as any} size={16} color={Colors.textMuted} />
                     </View>
                   ) : (
                     <View style={styles.notifIconCircle}>
@@ -194,7 +188,6 @@ const styles = StyleSheet.create({
   },
 
   notifIcon: { width: 40, height: 40, justifyContent: "center", alignItems: "center" },
-  notifEmoji: { fontSize: 24 },
   notifAvatar: {
     width: 40,
     height: 40,

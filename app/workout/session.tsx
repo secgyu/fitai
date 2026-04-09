@@ -387,12 +387,12 @@ export default function WorkoutSessionScreen() {
 
   // ── RENDER: Complete ──
   const renderComplete = () => {
-    const moods: { key: Mood; icon: string }[] = [
-      { key: "terrible", icon: "😫" },
-      { key: "bad", icon: "😐" },
-      { key: "okay", icon: "😊" },
-      { key: "good", icon: "🔥" },
-      { key: "great", icon: "🏆" },
+    const moods: { key: Mood; icon: string; label: string }[] = [
+      { key: "terrible", icon: "sad-outline", label: "Terrible" },
+      { key: "bad", icon: "thumbs-down-outline", label: "Bad" },
+      { key: "okay", icon: "hand-right-outline", label: "Okay" },
+      { key: "good", icon: "flame-outline", label: "Good" },
+      { key: "great", icon: "trophy-outline", label: "Great" },
     ];
 
     return (
@@ -448,7 +448,8 @@ export default function WorkoutSessionScreen() {
               style={[styles.moodBtn, mood === m.key && styles.moodBtnActive]}
               onPress={() => setMood(m.key)}
             >
-              <Text style={styles.moodEmoji}>{m.icon}</Text>
+              <Ionicons name={m.icon as any} size={28} color={mood === m.key ? Colors.primary : Colors.textSecondary} />
+              <Text style={[styles.moodLabel, mood === m.key && { color: Colors.primary }]}>{m.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -1042,8 +1043,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
     backgroundColor: `${Colors.primary}20`,
   },
-  moodEmoji: {
-    fontSize: 24,
+  moodLabel: {
+    fontFamily: Fonts.body.medium,
+    fontSize: 10,
+    color: Colors.textSecondary,
+    marginTop: 4,
   },
   doneButton: {
     backgroundColor: Colors.primary,

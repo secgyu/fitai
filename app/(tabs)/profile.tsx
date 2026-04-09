@@ -20,7 +20,6 @@ interface UserProfile {
 
 interface Achievement {
   icon: string;
-  emoji: string;
   label: string;
 }
 
@@ -58,14 +57,13 @@ export default function ProfileScreen() {
           : profile?.goal || "—";
 
   const achievements: Achievement[] = [];
-  if (workoutCount >= 1) achievements.push({ icon: "flame", emoji: "🔥", label: `${workoutCount} Day Streak` });
-  if (workoutCount >= 10) achievements.push({ icon: "trophy", emoji: "💪", label: `${workoutCount} Workouts` });
-  if (workoutCount >= 50) achievements.push({ icon: "medal", emoji: "🏅", label: "50 Club" });
-  if (achievements.length === 0) achievements.push({ icon: "star", emoji: "⭐", label: "Getting Started" });
+  if (workoutCount >= 1) achievements.push({ icon: "flame", label: `${workoutCount} Day Streak` });
+  if (workoutCount >= 10) achievements.push({ icon: "trophy", label: `${workoutCount} Workouts` });
+  if (workoutCount >= 50) achievements.push({ icon: "medal", label: "50 Club" });
+  if (achievements.length === 0) achievements.push({ icon: "star", label: "Getting Started" });
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerLogo}>FitAI</Text>
         <View style={styles.headerIcons}>
@@ -73,7 +71,7 @@ export default function ProfileScreen() {
             hitSlop={10}
             onPress={() =>
               Share.share({
-                message: `Check out ${displayName}'s profile on FitAI! 💪 ${workoutCount} workouts completed.`,
+                message: `Check out ${displayName}'s profile on FitAI! ${workoutCount} workouts completed.`,
               })
             }
           >
@@ -86,7 +84,6 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Avatar */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarRing}>
             {user?.photoURL ? (
@@ -107,7 +104,6 @@ export default function ProfileScreen() {
           </Text>
         </View>
 
-        {/* Stats */}
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
             <Text style={styles.statValue}>0</Text>
@@ -123,14 +119,13 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Achievements */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>ACHIEVEMENTS</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.achievementList}>
             {achievements.map((a, i) => (
               <View key={i} style={styles.achievementCard}>
                 <View style={styles.achievementIcon}>
-                  <Text style={styles.achievementEmoji}>{a.emoji}</Text>
+                  <Ionicons name={a.icon as any} size={16} color={Colors.primary} />
                 </View>
                 <Text style={styles.achievementLabel}>{a.label}</Text>
               </View>
@@ -138,7 +133,6 @@ export default function ProfileScreen() {
           </ScrollView>
         </View>
 
-        {/* Body Stats */}
         <View style={styles.bodyStatsCard}>
           <View style={styles.bodyStatsHeader}>
             <Text style={styles.bodyStatsTitle}>Body Stats</Text>
@@ -168,7 +162,6 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* My Posts */}
         <View style={styles.section}>
           <View style={styles.postsHeader}>
             <Text style={styles.postsTitle}>My Posts</Text>
@@ -297,7 +290,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  achievementEmoji: { fontSize: 16 },
   achievementLabel: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.xs, color: Colors.text },
 
   bodyStatsCard: {

@@ -42,7 +42,7 @@ const MOCK_COMMENTS: Comment[] = [
     id: "3",
     username: "Jordan_Lifts",
     timeAgo: "12m ago",
-    text: "Absolute beast! I'm trying that same workout tomorrow. Wish me luck! 🔥",
+    text: "Absolute beast! I'm trying that same workout tomorrow. Wish me luck!",
     likes: 0,
   },
 ];
@@ -70,7 +70,6 @@ export default function PostDetailScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
             <Ionicons name="chevron-back" size={24} color={Colors.text} />
@@ -82,7 +81,6 @@ export default function PostDetailScreen() {
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          {/* Author */}
           <View style={styles.authorRow}>
             <View style={styles.authorAvatar}>
               <Ionicons name="person" size={20} color={Colors.textMuted} />
@@ -98,9 +96,11 @@ export default function PostDetailScreen() {
             </View>
           </View>
 
-          {/* Workout Card */}
           <View style={styles.workoutCard}>
-            <Text style={styles.sessionLabel}>⚡ STRENGTH SESSION</Text>
+            <View style={styles.sessionLabelRow}>
+              <Ionicons name="flash" size={14} color={Colors.primary} />
+              <Text style={styles.sessionLabel}>STRENGTH SESSION</Text>
+            </View>
             <Text style={styles.workoutTitle}>Deadlift Progression{"\n"}Phase 1</Text>
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
@@ -121,15 +121,13 @@ export default function PostDetailScreen() {
             </View>
           </View>
 
-          {/* Caption */}
           <Text style={styles.caption}>
             {
-              "Finally broke through my plateau today! 180kg felt surprisingly smooth for 3 reps. The AI's suggestion to tweak my stance by 2cm made all the difference in power transfer. Who else is hitting legs today? 🏋️ ✨"
+              "Finally broke through my plateau today! 180kg felt surprisingly smooth for 3 reps. The AI's suggestion to tweak my stance by 2cm made all the difference in power transfer. Who else is hitting legs today?"
             }
           </Text>
           <Text style={styles.hashtags}>#StrengthTraining #Deadlift #FitAI{"\n"}#PersonalRecord</Text>
 
-          {/* Actions */}
           <View style={styles.actionsRow}>
             <TouchableOpacity style={styles.actionBtn} onPress={() => setLiked(!liked)}>
               <Ionicons
@@ -154,7 +152,6 @@ export default function PostDetailScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Comments */}
           <View style={styles.commentsSection}>
             <Text style={styles.commentsTitle}>Comments ({comments.length})</Text>
             {comments.map((c) => (
@@ -183,7 +180,6 @@ export default function PostDetailScreen() {
           </View>
         </ScrollView>
 
-        {/* Comment Input */}
         <View style={[styles.inputBar, { paddingBottom: insets.bottom + Spacing.sm }]}>
           <TextInput
             style={styles.commentInput}
@@ -239,12 +235,12 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: Spacing.lg,
   },
+  sessionLabelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: Spacing.sm },
   sessionLabel: {
     fontFamily: Fonts.body.bold,
     fontSize: FontSizes.xs,
     color: Colors.primary,
     letterSpacing: 1,
-    marginBottom: Spacing.sm,
   },
   workoutTitle: {
     fontFamily: Fonts.heading.bold,

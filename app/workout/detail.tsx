@@ -20,12 +20,12 @@ interface SessionData {
   exercises: ExerciseLog[];
 }
 
-const MOOD_MAP: Record<string, string> = {
-  terrible: "😫",
-  bad: "😐",
-  okay: "😊",
-  good: "🔥",
-  great: "🏆",
+const MOOD_ICON_MAP: Record<string, string> = {
+  terrible: "sad-outline",
+  bad: "thumbs-down-outline",
+  okay: "hand-right-outline",
+  good: "flame-outline",
+  great: "trophy-outline",
 };
 
 export default function WorkoutDetailScreen() {
@@ -90,7 +90,11 @@ export default function WorkoutDetailScreen() {
             </View>
             {session.mood && (
               <View style={styles.moodBadge}>
-                <Text style={styles.moodEmoji}>{MOOD_MAP[session.mood] ?? "😊"}</Text>
+                <Ionicons
+                  name={(MOOD_ICON_MAP[session.mood] ?? "happy-outline") as any}
+                  size={20}
+                  color={Colors.primary}
+                />
                 <Text style={styles.moodLabel}>
                   Mood: {session.mood.charAt(0).toUpperCase() + session.mood.slice(1)}
                 </Text>
@@ -225,9 +229,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  moodEmoji: {
-    fontSize: 16,
   },
   moodLabel: {
     fontFamily: Fonts.body.semiBold,
