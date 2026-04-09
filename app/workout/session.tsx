@@ -1,6 +1,7 @@
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { getExerciseGifUrl } from "@/lib/exercisedb";
 import { auth, db } from "@/lib/firebase";
+import { playRestTimerEndSound } from "@/lib/sound";
 import { Exercise, ExerciseLog, Mood, SessionResult } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -160,6 +161,7 @@ export default function WorkoutSessionScreen() {
       setRestSeconds((prev) => {
         if (prev <= 1) {
           if (restTimerRef.current) clearInterval(restTimerRef.current);
+          playRestTimerEndSound();
           setPhase("workout");
           return 0;
         }
@@ -508,7 +510,11 @@ export default function WorkoutSessionScreen() {
           <View style={styles.coachTip}>
             {currentGif && (
               <View style={styles.gifWrapper}>
-                <Image source={{ uri: currentGif }} style={[styles.exerciseGif, { mixBlendMode: "multiply" } as any]} resizeMode="contain" />
+                <Image
+                  source={{ uri: currentGif }}
+                  style={[styles.exerciseGif, { mixBlendMode: "multiply" } as any]}
+                  resizeMode="contain"
+                />
               </View>
             )}
             {currentExercise?.note && (

@@ -1,56 +1,345 @@
-import Button from "@/components/ui/Button";
-import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
-import { auth } from "@/lib/firebase";
+import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth, db } from "@/lib/firebase";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { signOut } from "firebase/auth";
-import { StyleSheet, Text, View } from "react-native";
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+interface UserProfile {
+  displayName?: string;
+  username?: string;
+  bio?: string;
+  photoURL?: string;
+  weight?: number;
+  height?: number;
+  goal?: string;
+  fitnessLevel?: string;
+}
+
+interface Achievement {
+  icon: string;
+  emoji: string;
+  label: string;
+}
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [workoutCount, setWorkoutCount] = useState(0);
 
-  const handleSignOut = async () => {
-    await signOut(auth);
-    router.replace("/(auth)/welcome");
-  };
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    (async () => {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists()) setProfile(snap.data() as UserProfile);
+
+      const sessionsQ = query(collection(db, "sessions"), where("userId", "==", user.uid));
+      const sessionsSnap = await getDocs(sessionsQ);
+      setWorkoutCount(sessionsSnap.size);
+    })();
+  }, []);
+
+  const user = auth.currentUser;
+  const displayName = profile?.displayName || user?.displayName || "User";
+  const email = user?.email || "";
+  const username = profile?.username || `@${email.split("@")[0]}`;
+  const goalLabel =
+    profile?.goal === "lose"
+      ? "Lose Weight"
+      : profile?.goal === "muscle"
+        ? "Build Muscle"
+        : profile?.goal === "health"
+          ? "Stay Healthy"
+          : profile?.goal || "—";
+
+  const achievements: Achievement[] = [];
+  if (workoutCount >= 1) achievements.push({ icon: "flame", emoji: "🔥", label: `${workoutCount} Day Streak` });
+  if (workoutCount >= 10) achievements.push({ icon: "trophy", emoji: "💪", label: `${workoutCount} Workouts` });
+  if (workoutCount >= 50) achievements.push({ icon: "medal", emoji: "🏅", label: "50 Club" });
+  if (achievements.length === 0) achievements.push({ icon: "star", emoji: "⭐", label: "Getting Started" });
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + Spacing.md }]}>
-      <Text style={styles.title}>Profile</Text>
-      <Text style={styles.subtitle}>{auth.currentUser?.displayName ?? "User"}</Text>
-      <Text style={styles.email}>{auth.currentUser?.email}</Text>
-      <View style={styles.signOutSection}>
-        <Button title="Sign Out" onPress={handleSignOut} variant="outlined" />
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerLogo}>FitAI</Text>
+        <View style={styles.headerIcons}>
+          <TouchableOpacity
+            hitSlop={10}
+            onPress={() =>
+              Share.share({
+                message: `Check out ${displayName}'s profile on FitAI! 💪 ${workoutCount} workouts completed.`,
+              })
+            }
+          >
+            <Ionicons name="share-social-outline" size={22} color={Colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity hitSlop={10} onPress={() => router.push("/profile/settings")}>
+            <Ionicons name="settings-outline" size={22} color={Colors.text} />
+          </TouchableOpacity>
+        </View>
       </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Avatar */}
+        <View style={styles.avatarSection}>
+          <View style={styles.avatarRing}>
+            {user?.photoURL ? (
+              <Image source={{ uri: user.photoURL }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Ionicons name="person" size={40} color={Colors.textMuted} />
+              </View>
+            )}
+            <View style={styles.cameraBadge}>
+              <Ionicons name="camera" size={12} color={Colors.background} />
+            </View>
+          </View>
+          <Text style={styles.name}>{displayName}</Text>
+          <Text style={styles.username}>{username}</Text>
+          <Text style={styles.bio}>
+            {profile?.fitnessLevel || "Beginner"} · {goalLabel}
+          </Text>
+        </View>
+
+        {/* Stats */}
+        <View style={styles.statsRow}>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>0</Text>
+            <Text style={styles.statLabel}>FOLLOWERS</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>0</Text>
+            <Text style={styles.statLabel}>FOLLOWING</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>{workoutCount}</Text>
+            <Text style={styles.statLabel}>WORKOUTS</Text>
+          </View>
+        </View>
+
+        {/* Achievements */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>ACHIEVEMENTS</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.achievementList}>
+            {achievements.map((a, i) => (
+              <View key={i} style={styles.achievementCard}>
+                <View style={styles.achievementIcon}>
+                  <Text style={styles.achievementEmoji}>{a.emoji}</Text>
+                </View>
+                <Text style={styles.achievementLabel}>{a.label}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Body Stats */}
+        <View style={styles.bodyStatsCard}>
+          <View style={styles.bodyStatsHeader}>
+            <Text style={styles.bodyStatsTitle}>Body Stats</Text>
+            <TouchableOpacity>
+              <Text style={styles.updateLink}>Update Stats →</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.bodyStatsRow}>
+            <View style={styles.bodyStat}>
+              <Text style={styles.bodyStatLabel}>WEIGHT</Text>
+              <Text style={styles.bodyStatValue}>
+                {profile?.weight ?? "—"} <Text style={styles.bodyStatUnit}>kg</Text>
+              </Text>
+            </View>
+            <View style={styles.bodyStat}>
+              <Text style={styles.bodyStatLabel}>HEIGHT</Text>
+              <Text style={styles.bodyStatValue}>
+                {profile?.height ?? "—"} <Text style={styles.bodyStatUnit}>cm</Text>
+              </Text>
+            </View>
+            <View style={styles.bodyStat}>
+              <Text style={styles.bodyStatLabel}>GOAL</Text>
+              <Text style={[styles.bodyStatValue, { color: Colors.primary }]}>
+                {goalLabel === "Build Muscle" ? "Gain" : goalLabel === "Lose Weight" ? "Cut" : "Health"}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* My Posts */}
+        <View style={styles.section}>
+          <View style={styles.postsHeader}>
+            <Text style={styles.postsTitle}>My Posts</Text>
+            <View style={styles.postsToggle}>
+              <TouchableOpacity style={styles.postsToggleBtn}>
+                <Ionicons name="grid" size={18} color={Colors.primary} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.postsToggleBtn}>
+                <Ionicons name="videocam-outline" size={18} color={Colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+          </View>
+          <View style={styles.emptyPosts}>
+            <Ionicons name="images-outline" size={48} color={Colors.textMuted} />
+            <Text style={styles.emptyPostsText}>No posts yet</Text>
+            <Text style={styles.emptyPostsSubtext}>Share your workout journey!</Text>
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
+  container: { flex: 1, backgroundColor: Colors.background },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
   },
-  title: {
-    fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes["3xl"],
-    color: Colors.text,
-    marginBottom: Spacing.sm,
+  headerLogo: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.primary },
+  headerIcons: { flexDirection: "row", gap: Spacing.lg },
+
+  scrollContent: { paddingBottom: Spacing["3xl"] },
+
+  avatarSection: { alignItems: "center", paddingVertical: Spacing.lg },
+  avatarRing: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 3,
+    borderColor: Colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+    position: "relative",
   },
-  subtitle: {
-    fontFamily: Fonts.body.semiBold,
-    fontSize: FontSizes.lg,
-    color: Colors.textSecondary,
+  avatar: { width: 90, height: 90, borderRadius: 45 },
+  avatarPlaceholder: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: Colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  email: {
+  cameraBadge: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: Colors.background,
+  },
+  name: { fontFamily: Fonts.heading.bold, fontSize: FontSizes["2xl"], color: Colors.text, marginBottom: 2 },
+  username: {
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.sm,
     color: Colors.textMuted,
-    marginTop: Spacing.xs,
+    marginBottom: Spacing.sm,
   },
-  signOutSection: {
-    marginTop: Spacing["2xl"],
+  bio: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary, fontStyle: "italic" },
+
+  statsRow: {
+    flexDirection: "row",
+    marginHorizontal: Spacing.xl,
+    marginBottom: Spacing.xl,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: "hidden",
   },
+  statBox: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: Spacing.md,
+    borderRightWidth: 1,
+    borderRightColor: Colors.border,
+  },
+  statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.text, marginBottom: 4 },
+  statLabel: { fontFamily: Fonts.body.bold, fontSize: 10, color: Colors.textMuted, letterSpacing: 1 },
+
+  section: { marginBottom: Spacing.xl, paddingHorizontal: Spacing.xl },
+  sectionTitle: {
+    fontFamily: Fonts.body.bold,
+    fontSize: FontSizes.xs,
+    color: Colors.textSecondary,
+    letterSpacing: 1.5,
+    marginBottom: Spacing.md,
+  },
+
+  achievementList: { gap: Spacing.sm },
+  achievementCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  achievementIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: `${Colors.primary}20`,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  achievementEmoji: { fontSize: 16 },
+  achievementLabel: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.xs, color: Colors.text },
+
+  bodyStatsCard: {
+    marginHorizontal: Spacing.xl,
+    marginBottom: Spacing.xl,
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  bodyStatsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Spacing.lg,
+  },
+  bodyStatsTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
+  updateLink: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.primary },
+  bodyStatsRow: { flexDirection: "row" },
+  bodyStat: { flex: 1 },
+  bodyStatLabel: {
+    fontFamily: Fonts.body.bold,
+    fontSize: 10,
+    color: Colors.textMuted,
+    letterSpacing: 1,
+    marginBottom: Spacing.xs,
+  },
+  bodyStatValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.text },
+  bodyStatUnit: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },
+
+  postsHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  postsTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.xl, color: Colors.text },
+  postsToggle: { flexDirection: "row", gap: Spacing.md },
+  postsToggleBtn: { padding: 4 },
+
+  emptyPosts: { alignItems: "center", paddingVertical: Spacing["2xl"], gap: Spacing.sm },
+  emptyPostsText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.md, color: Colors.textSecondary },
+  emptyPostsSubtext: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
 });
