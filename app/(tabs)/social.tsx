@@ -1,146 +1,143 @@
 import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { auth, db } from "@/lib/firebase";
+import { Post } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { arrayRemove, arrayUnion, collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FeedTab = "foryou" | "following" | "challenges";
 
-interface MockPost {
-  id: string;
-  username: string;
-  timeAgo: string;
-  isPro?: boolean;
-  hasImage?: boolean;
-  workoutTitle?: string;
-  workoutBadges?: string[];
-  workoutStats?: { duration: string; volume: string; sets: string };
-  exercises?: { name: string; detail: string }[];
-  caption: string;
-  likes: number;
-  comments: number;
-  aiAnalysis?: string;
+function timeAgo(date: Date): string {
+  const diff = (Date.now() - date.getTime()) / 1000;
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
 }
-
-const MOCK_POSTS: MockPost[] = [
-  {
-    id: "1",
-    username: "jake_lifts",
-    timeAgo: "2h ago",
-    workoutTitle: "Chest & Triceps Day",
-    workoutBadges: ["PR"],
-    workoutStats: { duration: "58 min", volume: "3,240 kg", sets: "18 sets" },
-    exercises: [
-      { name: "Barbell Bench Press", detail: "100kg x 8" },
-      { name: "Incline DB Flyes", detail: "24kg x 12" },
-      { name: "Cable Tricep Pushdowns", detail: "45kg x 15" },
-    ],
-    caption: "Hit a new bench PR today! Feeling unstoppable",
-    likes: 24,
-    comments: 8,
-  },
-  {
-    id: "2",
-    username: "sarah_fit_ai",
-    timeAgo: "5h ago",
-    hasImage: true,
-    caption: "Leg day never skipped — Week 3 done",
-    likes: 142,
-    comments: 19,
-    aiAnalysis: "Form looks consistent with last week. Depth achieved: 95%",
-  },
-  {
-    id: "3",
-    username: "mike_strong",
-    timeAgo: "8h ago",
-    workoutTitle: "Full Body Burnout",
-    workoutStats: { duration: "45 min", volume: "2,100 kg", sets: "24 sets" },
-    exercises: [
-      { name: "Deadlift", detail: "120kg x 5" },
-      { name: "Pull-ups", detail: "BW x 12" },
-      { name: "Squats", detail: "80kg x 10" },
-    ],
-    caption: "Monday motivation! Started the week strong",
-    likes: 67,
-    comments: 5,
-  },
-];
 
 export default function SocialScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<FeedTab>("foryou");
   const { showAlert } = useAlert();
-  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
-  const [bookmarkedPosts, setBookmarkedPosts] = useState<Set<string>>(new Set());
-  const [followedUsers, setFollowedUsers] = useState<Set<string>>(new Set());
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const toggleLike = (id: string) => {
-    setLikedPosts((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const uid = auth.currentUser?.uid;
+
+  const loadPosts = useCallback(async () => {
+    try {
+      const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post);
+      setPosts(data);
+    } catch (err) {
+      console.error("Failed to load posts:", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadPosts();
+    }, [loadPosts]),
+  );
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadPosts();
   };
 
-  const toggleBookmark = (id: string) => {
-    setBookmarkedPosts((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggleLike = async (postId: string) => {
+    if (!uid || !postId) return;
+    const postRef = doc(db, "posts", postId);
+    const post = posts.find((p) => p.id === postId);
+    const isLiked = post?.likes?.includes(uid);
+
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId ? { ...p, likes: isLiked ? p.likes.filter((id) => id !== uid) : [...(p.likes || []), uid] } : p,
+      ),
+    );
+
+    try {
+      await updateDoc(postRef, { likes: isLiked ? arrayRemove(uid) : arrayUnion(uid) });
+    } catch (err) {
+      console.error("Failed to toggle like:", err);
+    }
   };
 
-  const toggleFollow = (username: string) => {
-    setFollowedUsers((prev) => {
-      const next = new Set(prev);
-      if (next.has(username)) next.delete(username);
-      else next.add(username);
-      return next;
-    });
+  const toggleBookmark = async (postId: string) => {
+    if (!uid || !postId) return;
+    const postRef = doc(db, "posts", postId);
+    const post = posts.find((p) => p.id === postId);
+    const isBookmarked = post?.bookmarks?.includes(uid);
+
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? { ...p, bookmarks: isBookmarked ? p.bookmarks.filter((id) => id !== uid) : [...(p.bookmarks || []), uid] }
+          : p,
+      ),
+    );
+
+    try {
+      await updateDoc(postRef, { bookmarks: isBookmarked ? arrayRemove(uid) : arrayUnion(uid) });
+    } catch (err) {
+      console.error("Failed to toggle bookmark:", err);
+    }
   };
 
-  const showPostMenu = (post: MockPost) => {
-    showAlert(post.username, undefined, [
+  const showPostMenu = (post: Post) => {
+    showAlert(post.authorUsername, undefined, [
       { text: "Report", style: "destructive" },
-      { text: "Copy Link", onPress: () => Share.share({ message: `${post.username}: ${post.caption}` }) },
+      { text: "Copy Link", onPress: () => Share.share({ message: `${post.authorName}: ${post.caption}` }) },
       { text: "Cancel", style: "cancel" },
     ]);
   };
 
-  const renderPost = (post: MockPost) => {
-    const liked = likedPosts.has(post.id);
+  const renderPost = (post: Post) => {
+    const liked = post.likes?.includes(uid || "");
+    const bookmarked = post.bookmarks?.includes(uid || "");
+    const createdDate = post.createdAt?.toDate?.() ?? new Date();
+    const isOwnPost = post.authorId === uid;
+
     return (
       <View key={post.id} style={styles.postCard}>
         <View style={styles.postAuthor}>
-          <View style={styles.authorLeft}>
+          <TouchableOpacity style={styles.authorLeft} activeOpacity={0.7}>
             <View style={styles.authorAvatar}>
-              <Ionicons name="person" size={18} color={Colors.textMuted} />
+              {post.authorPhotoURL ? (
+                <Image source={{ uri: post.authorPhotoURL }} style={styles.authorAvatarImg} />
+              ) : (
+                <Ionicons name="person" size={18} color={Colors.textMuted} />
+              )}
             </View>
             <View>
-              <Text style={styles.authorName}>{post.username}</Text>
-              <Text style={styles.authorTime}>{post.timeAgo}</Text>
+              <Text style={styles.authorName}>{post.authorName}</Text>
+              <Text style={styles.authorTime}>{timeAgo(createdDate)}</Text>
             </View>
-          </View>
+          </TouchableOpacity>
           <View style={styles.authorActions}>
-            {followedUsers.has(post.username) ? (
-              <TouchableOpacity
-                style={styles.followingBtn}
-                onPress={() =>
-                  showAlert("Unfollow", `Unfollow ${post.username}?`, [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Unfollow", style: "destructive", onPress: () => toggleFollow(post.username) },
-                  ])
-                }
-              >
-                <Text style={styles.followingBtnText}>FOLLOWING</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.followBtn} onPress={() => toggleFollow(post.username)}>
+            {!isOwnPost && (
+              <TouchableOpacity style={styles.followBtn} disabled>
                 <Text style={styles.followBtnText}>FOLLOW</Text>
               </TouchableOpacity>
             )}
@@ -158,12 +155,12 @@ export default function SocialScreen() {
           >
             <View style={styles.workoutHeader}>
               <Text style={styles.workoutTitle}>{post.workoutTitle}</Text>
-              {post.workoutBadges && (
+              {post.badges && post.badges.length > 0 && (
                 <View style={styles.badgeRow}>
                   <View style={styles.badge}>
                     <Ionicons name="trophy" size={12} color={Colors.primary} />
                   </View>
-                  {post.workoutBadges.map((b, i) => (
+                  {post.badges.map((b, i) => (
                     <View key={i} style={styles.badge}>
                       <Text style={styles.badgeText}>{b}</Text>
                     </View>
@@ -187,66 +184,47 @@ export default function SocialScreen() {
                 </View>
               </View>
             )}
-            {post.exercises &&
-              post.exercises.map((ex, i) => (
-                <View key={i} style={styles.exerciseRow}>
-                  <Text style={styles.exerciseName}>{ex.name}</Text>
-                  <Text style={styles.exerciseDetail}>{ex.detail}</Text>
-                </View>
-              ))}
-          </TouchableOpacity>
-        )}
-
-        {post.hasImage && (
-          <TouchableOpacity
-            style={styles.imageContainer}
-            activeOpacity={0.9}
-            onPress={() => router.push({ pathname: "/social/post-detail", params: { postId: post.id } })}
-          >
-            <View style={styles.imagePlaceholder}>
-              <Ionicons name="image-outline" size={48} color={Colors.textMuted} />
-              <Text style={styles.imagePlaceholderText}>Workout Photo</Text>
-            </View>
-            {post.aiAnalysis && (
-              <View style={styles.aiAnalysisOverlay}>
-                <Text style={styles.aiAnalysisLabel}>AI ANALYSIS</Text>
-                <Text style={styles.aiAnalysisText}>{post.aiAnalysis}</Text>
+            {post.exercises?.map((ex, i) => (
+              <View key={i} style={styles.exerciseRow}>
+                <Text style={styles.exerciseName}>{ex.name}</Text>
+                <Text style={styles.exerciseDetail}>{ex.detail}</Text>
               </View>
-            )}
+            ))}
           </TouchableOpacity>
         )}
 
         <Text style={styles.caption}>{post.caption}</Text>
+        {post.hashtags ? <Text style={styles.hashtags}>{post.hashtags}</Text> : null}
 
         <View style={styles.actionsRow}>
           <View style={styles.actionsLeft}>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => toggleLike(post.id)}>
+            <TouchableOpacity style={styles.actionBtn} onPress={() => toggleLike(post.id!)}>
               <Ionicons
                 name={liked ? "heart" : "heart-outline"}
                 size={22}
                 color={liked ? Colors.error : Colors.textSecondary}
               />
-              <Text style={styles.actionCount}>{post.likes + (liked ? 1 : 0)}</Text>
+              <Text style={styles.actionCount}>{post.likes?.length || 0}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={() => router.push({ pathname: "/social/post-detail", params: { postId: post.id } })}
             >
               <Ionicons name="chatbubble-outline" size={20} color={Colors.textSecondary} />
-              <Text style={styles.actionCount}>{post.comments}</Text>
+              <Text style={styles.actionCount}>{post.commentCount || 0}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionBtn}
-              onPress={() => Share.share({ message: `${post.username}: ${post.caption}` })}
+              onPress={() => Share.share({ message: `${post.authorName}: ${post.caption}` })}
             >
               <Ionicons name="share-social-outline" size={20} color={Colors.textSecondary} />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity hitSlop={10} onPress={() => toggleBookmark(post.id)}>
+          <TouchableOpacity hitSlop={10} onPress={() => toggleBookmark(post.id!)}>
             <Ionicons
-              name={bookmarkedPosts.has(post.id) ? "bookmark" : "bookmark-outline"}
+              name={bookmarked ? "bookmark" : "bookmark-outline"}
               size={20}
-              color={bookmarkedPosts.has(post.id) ? Colors.primary : Colors.textSecondary}
+              color={bookmarked ? Colors.primary : Colors.textSecondary}
             />
           </TouchableOpacity>
         </View>
@@ -274,7 +252,7 @@ export default function SocialScreen() {
           <Text style={styles.headerTitle}>Community</Text>
         </View>
         <View style={styles.headerRight}>
-          <TouchableOpacity hitSlop={10} onPress={() => router.push("/(tabs)/explore")}>
+          <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/search")}>
             <Ionicons name="search-outline" size={22} color={Colors.text} />
           </TouchableOpacity>
           <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/create-routine")}>
@@ -304,9 +282,29 @@ export default function SocialScreen() {
         ))}
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {MOCK_POSTS.map(renderPost)}
-      </ScrollView>
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+        </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.primary} />
+          }
+        >
+          {posts.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="newspaper-outline" size={48} color={Colors.textMuted} />
+              <Text style={styles.emptyText}>No posts yet</Text>
+              <Text style={styles.emptySubtext}>Complete a workout to share it!</Text>
+            </View>
+          ) : (
+            posts.map(renderPost)
+          )}
+        </ScrollView>
+      )}
 
       <TouchableOpacity
         style={[styles.aiFab, { bottom: insets.bottom + 88 }]}
@@ -353,7 +351,11 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.textSecondary },
   tabTextActive: { color: Colors.background },
 
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   scrollContent: { paddingHorizontal: Spacing.xl, paddingBottom: 100 },
+  emptyState: { alignItems: "center", paddingTop: 80, gap: Spacing.sm },
+  emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.textSecondary },
+  emptySubtext: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
 
   postCard: { marginBottom: Spacing.xl },
   postAuthor: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.md },
@@ -367,7 +369,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: Colors.border,
+    overflow: "hidden",
   },
+  authorAvatarImg: { width: 40, height: 40, borderRadius: 20 },
   authorName: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
   authorTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
   authorActions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
@@ -379,15 +383,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   followBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.text },
-  followingBtn: {
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    backgroundColor: `${Colors.primary}15`,
-    borderRadius: BorderRadius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 4,
-  },
-  followingBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.primary },
 
   workoutCard: {
     backgroundColor: Colors.surface,
@@ -405,7 +400,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: Spacing.sm,
   },
-  workoutTitle: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.lg, color: Colors.text },
+  workoutTitle: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.lg, color: Colors.text, flex: 1 },
   badgeRow: { flexDirection: "row", gap: 4 },
   badge: {
     backgroundColor: `${Colors.primary}20`,
@@ -421,34 +416,17 @@ const styles = StyleSheet.create({
   exerciseName: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },
   exerciseDetail: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
 
-  imageContainer: { borderRadius: BorderRadius.lg, overflow: "hidden", marginBottom: Spacing.sm },
-  imagePlaceholder: {
-    height: 200,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: Spacing.sm,
-  },
-  imagePlaceholderText: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
-  aiAnalysisOverlay: {
-    backgroundColor: `${Colors.primary}20`,
-    padding: Spacing.md,
-    borderBottomLeftRadius: BorderRadius.lg,
-    borderBottomRightRadius: BorderRadius.lg,
-  },
-  aiAnalysisLabel: {
-    fontFamily: Fonts.body.bold,
-    fontSize: 10,
-    color: Colors.primary,
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  aiAnalysisText: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textSecondary },
-
   caption: {
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.sm,
     color: Colors.text,
+    lineHeight: 22,
+    marginBottom: 4,
+  },
+  hashtags: {
+    fontFamily: Fonts.body.regular,
+    fontSize: FontSizes.sm,
+    color: Colors.primary,
     lineHeight: 22,
     marginBottom: Spacing.md,
   },

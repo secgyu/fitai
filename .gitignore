@@ -42,6 +42,7 @@ app-example
 # Cursor / project docs (개인 설정)
 .cursorrules
 docs/
+TODO.md
 
 # generated native folders
 /ios

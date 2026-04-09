@@ -2,8 +2,9 @@ import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/the
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, orderBy, query, where } from "firebase/firestore";
 import { useCallback, useState } from "react";
+import { Post } from "@/types/workout";
 import { Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +29,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [workoutCount, setWorkoutCount] = useState(0);
+  const [myPosts, setMyPosts] = useState<Post[]>([]);
   const [postsView, setPostsView] = useState<"grid" | "video">("grid");
 
   useFocusEffect(
@@ -40,6 +42,14 @@ export default function ProfileScreen() {
         const sessionsQ = query(collection(db, "sessions"), where("userId", "==", user.uid));
         const sessionsSnap = await getDocs(sessionsQ);
         setWorkoutCount(sessionsSnap.size);
+
+        const postsQ = query(
+          collection(db, "posts"),
+          where("authorId", "==", user.uid),
+          orderBy("createdAt", "desc"),
+        );
+        const postsSnap = await getDocs(postsQ);
+        setMyPosts(postsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post));
       })();
     }, []),
   );
@@ -100,7 +110,8 @@ export default function ProfileScreen() {
           </TouchableOpacity>
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.username}>{username}</Text>
-          <Text style={styles.bio}>
+          {profile?.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+          <Text style={styles.bioMeta}>
             {profile?.fitnessLevel || "Beginner"} · {goalLabel}
           </Text>
         </View>
@@ -179,11 +190,35 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           </View>
-          <View style={styles.emptyPosts}>
-            <Ionicons name="images-outline" size={48} color={Colors.textMuted} />
-            <Text style={styles.emptyPostsText}>No posts yet</Text>
-            <Text style={styles.emptyPostsSubtext}>Share your workout journey!</Text>
-          </View>
+          {myPosts.length === 0 ? (
+            <View style={styles.emptyPosts}>
+              <Ionicons name="images-outline" size={48} color={Colors.textMuted} />
+              <Text style={styles.emptyPostsText}>No posts yet</Text>
+              <Text style={styles.emptyPostsSubtext}>Share your workout journey!</Text>
+            </View>
+          ) : (
+            <View style={styles.postsGrid}>
+              {myPosts.map((p) => (
+                <TouchableOpacity
+                  key={p.id}
+                  style={styles.postGridItem}
+                  activeOpacity={0.7}
+                  onPress={() => router.push({ pathname: "/social/post-detail", params: { postId: p.id } })}
+                >
+                  <View style={styles.postGridContent}>
+                    <Ionicons name="barbell-outline" size={20} color={Colors.primary} />
+                    <Text style={styles.postGridTitle} numberOfLines={2}>{p.workoutTitle || "Post"}</Text>
+                  </View>
+                  <View style={styles.postGridFooter}>
+                    <Ionicons name="heart" size={12} color={Colors.error} />
+                    <Text style={styles.postGridStat}>{p.likes?.length || 0}</Text>
+                    <Ionicons name="chatbubble" size={12} color={Colors.textMuted} />
+                    <Text style={styles.postGridStat}>{p.commentCount || 0}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -245,7 +280,16 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginBottom: Spacing.sm,
   },
-  bio: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary, fontStyle: "italic" },
+  bio: {
+    fontFamily: Fonts.body.regular,
+    fontSize: FontSizes.sm,
+    color: Colors.text,
+    textAlign: "center",
+    marginBottom: 4,
+    paddingHorizontal: Spacing.xl,
+    lineHeight: 20,
+  },
+  bioMeta: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary, fontStyle: "italic" },
 
   statsRow: {
     flexDirection: "row",
@@ -339,4 +383,20 @@ const styles = StyleSheet.create({
   emptyPosts: { alignItems: "center", paddingVertical: Spacing["2xl"], gap: Spacing.sm },
   emptyPostsText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.md, color: Colors.textSecondary },
   emptyPostsSubtext: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
+
+  postsGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  postGridItem: {
+    width: "48%",
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    justifyContent: "space-between",
+    minHeight: 100,
+  },
+  postGridContent: { gap: Spacing.sm, flex: 1 },
+  postGridTitle: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
+  postGridFooter: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: Spacing.sm },
+  postGridStat: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textMuted, marginRight: 6 },
 });

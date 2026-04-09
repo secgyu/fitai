@@ -54,3 +54,32 @@ export interface UserProfile {
   preferredDuration: number;
   displayName?: string;
 }
+
+export interface Post {
+  id?: string;
+  authorId: string;
+  authorName: string;
+  authorUsername: string;
+  authorPhotoURL?: string;
+  workoutTitle?: string;
+  workoutStats?: { duration: string; volume: string; sets: string };
+  exercises?: { name: string; detail: string }[];
+  badges?: string[];
+  caption: string;
+  hashtags?: string;
+  likes: string[];
+  commentCount: number;
+  bookmarks: string[];
+  createdAt: any;
+}
+
+export interface PostComment {
+  id?: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  likes: string[];
+  parentId?: string | null;
+  createdAt: any;
+}
