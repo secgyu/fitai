@@ -1,11 +1,13 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { useBookmarks } from "@/lib/bookmarks";
 import { ExerciseDBItem, getExerciseImageUrl } from "@/lib/exercisedb";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, where } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Tab = "howto" | "tips" | "history";
@@ -61,7 +63,8 @@ export default function ExerciseDetailScreen() {
     })();
   }, [exercise]);
 
-  const [isBookmarked, setIsBookmarked] = useState(false);
+  const { isBookmarked: checkBookmarked, toggleBookmark } = useBookmarks();
+  const { showAlert } = useAlert();
 
   if (!exercise) {
     return (
@@ -95,12 +98,12 @@ export default function ExerciseDetailScreen() {
         </Text>
         <TouchableOpacity
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          onPress={() => setIsBookmarked(!isBookmarked)}
+          onPress={() => toggleBookmark(exercise.id)}
         >
           <Ionicons
-            name={isBookmarked ? "bookmark" : "bookmark-outline"}
+            name={checkBookmarked(exercise.id) ? "bookmark" : "bookmark-outline"}
             size={22}
-            color={isBookmarked ? Colors.primary : Colors.text}
+            color={checkBookmarked(exercise.id) ? Colors.primary : Colors.text}
           />
         </TouchableOpacity>
       </View>
@@ -237,8 +240,30 @@ export default function ExerciseDetailScreen() {
         <TouchableOpacity
           style={styles.addButton}
           activeOpacity={0.8}
-          onPress={() => {
-            Alert.alert("Added", `${displayName} has been added to your workout.`, [
+          onPress={async () => {
+            const user = auth.currentUser;
+            if (!user || !exercise) return;
+            const today = new Date().toISOString().split("T")[0];
+            const workoutRef = doc(db, "users", user.uid, "workouts", today);
+            const snap = await getDoc(workoutRef);
+            const newExercise = {
+              name: displayName,
+              sets: 3,
+              reps: "10",
+              rest: "60s",
+            };
+            if (snap.exists()) {
+              const data = snap.data();
+              const existing = data.exercises || [];
+              await setDoc(workoutRef, { ...data, exercises: [...existing, newExercise] }, { merge: true });
+            } else {
+              await setDoc(workoutRef, {
+                title: "Custom Workout",
+                exercises: [newExercise],
+                createdAt: new Date(),
+              });
+            }
+            showAlert("Added", `${displayName} has been added to today's workout.`, [
               { text: "OK", onPress: () => router.back() },
             ]);
           }}

@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
@@ -7,16 +8,7 @@ import { useRouter } from "expo-router";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { useMemo, useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type PasswordStrength = "weak" | "fair" | "good" | "strong";
@@ -45,6 +37,7 @@ const strengthColors: Record<PasswordStrength, string> = {
 export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { showAlert } = useAlert();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -100,11 +93,11 @@ export default function RegisterScreen() {
     } catch (error: any) {
       const code = error?.code;
       if (code === "auth/email-already-in-use") {
-        Alert.alert("Account Exists", "An account with this email already exists.");
+        showAlert("Account Exists", "An account with this email already exists.");
       } else if (code === "auth/weak-password") {
-        Alert.alert("Weak Password", "Password should be at least 8 characters.");
+        showAlert("Weak Password", "Password should be at least 8 characters.");
       } else {
-        Alert.alert("Error", "An unexpected error occurred. Please try again.");
+        showAlert("Error", "An unexpected error occurred. Please try again.");
       }
     } finally {
       setLoading(false);

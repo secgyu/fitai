@@ -1,8 +1,9 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FeedTab = "foryou" | "following" | "challenges";
@@ -71,6 +72,7 @@ export default function SocialScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<FeedTab>("foryou");
+  const { showAlert } = useAlert();
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [bookmarkedPosts, setBookmarkedPosts] = useState<Set<string>>(new Set());
   const [followedUsers, setFollowedUsers] = useState<Set<string>>(new Set());
@@ -103,7 +105,7 @@ export default function SocialScreen() {
   };
 
   const showPostMenu = (post: MockPost) => {
-    Alert.alert(post.username, "", [
+    showAlert(post.username, undefined, [
       { text: "Report", style: "destructive" },
       { text: "Copy Link", onPress: () => Share.share({ message: `${post.username}: ${post.caption}` }) },
       { text: "Cancel", style: "cancel" },
@@ -129,7 +131,7 @@ export default function SocialScreen() {
               <TouchableOpacity
                 style={styles.followingBtn}
                 onPress={() =>
-                  Alert.alert("Unfollow", `Unfollow ${post.username}?`, [
+                  showAlert("Unfollow", `Unfollow ${post.username}?`, [
                     { text: "Cancel", style: "cancel" },
                     { text: "Unfollow", style: "destructive", onPress: () => toggleFollow(post.username) },
                   ])
@@ -259,7 +261,7 @@ export default function SocialScreen() {
           <TouchableOpacity
             hitSlop={10}
             onPress={() =>
-              Alert.alert("Menu", "", [
+              showAlert("Menu", undefined, [
                 { text: "My Profile", onPress: () => router.push("/(tabs)/profile") },
                 { text: "Settings", onPress: () => router.push("/profile/settings") },
                 { text: "AI Chat", onPress: () => router.push("/social/ai-chat") },

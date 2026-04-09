@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
@@ -6,19 +7,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ForgotPasswordScreen() {
+  const { showAlert } = useAlert();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
@@ -44,9 +37,9 @@ export default function ForgotPasswordScreen() {
     } catch (err: any) {
       const code = err?.code;
       if (code === "auth/user-not-found") {
-        Alert.alert("Not Found", "No account found with this email.");
+        showAlert("Not Found", "No account found with this email.");
       } else {
-        Alert.alert("Error", "An unexpected error occurred. Please try again.");
+        showAlert("Error", "An unexpected error occurred. Please try again.");
       }
     } finally {
       setLoading(false);

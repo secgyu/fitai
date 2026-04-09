@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import {
@@ -12,13 +13,14 @@ import { useRouter } from "expo-router";
 import { deleteUser, sendPasswordResetEmail, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const user = auth.currentUser;
+  const { showAlert } = useAlert();
 
   const [notifications, setNotifications] = useState(true);
   const [restTimerSound, setRestTimerSound] = useState(false);
@@ -59,19 +61,19 @@ export default function SettingsScreen() {
 
   const handleChangePassword = () => {
     if (!user?.email) {
-      Alert.alert("Error", "No email associated with this account.");
+      showAlert("Error", "No email associated with this account.");
       return;
     }
-    Alert.alert("Reset Password", `A password reset email will be sent to ${user.email}.`, [
+    showAlert("Reset Password", `A password reset email will be sent to ${user.email}.`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Send",
         onPress: async () => {
           try {
             await sendPasswordResetEmail(auth, user.email!);
-            Alert.alert("Sent!", "Check your email for the password reset link.");
+            showAlert("Sent!", "Check your email for the password reset link.");
           } catch {
-            Alert.alert("Error", "Failed to send password reset email. Please try again.");
+            showAlert("Error", "Failed to send password reset email. Please try again.");
           }
         },
       },
@@ -79,7 +81,7 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert("Log Out", "Are you sure you want to log out?", [
+    showAlert("Log Out", "Are you sure you want to log out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Log Out",
@@ -93,7 +95,7 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert("Delete Account", "This action cannot be undone. All your data will be permanently deleted.", [
+    showAlert("Delete Account", "This action cannot be undone. All your data will be permanently deleted.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -103,7 +105,7 @@ export default function SettingsScreen() {
             await deleteUser(auth.currentUser!);
             router.replace("/(auth)/welcome");
           } catch {
-            Alert.alert("Error", "Please log out and log back in before deleting your account.");
+            showAlert("Error", "Please log out and log back in before deleting your account.");
           }
         },
       },
@@ -206,7 +208,7 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={styles.settingsRow}
-            onPress={() => Alert.alert("Apple Health", "Apple Health integration is coming soon.")}
+            onPress={() => showAlert("Apple Health", "Apple Health integration is coming soon.")}
           >
             <View style={styles.settingsLeft}>
               <View style={[styles.appIcon, { backgroundColor: "#FF2D55" }]}>
@@ -220,7 +222,7 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={styles.settingsRow}
-            onPress={() => Alert.alert("Galaxy Watch", "Galaxy Watch integration is coming soon.")}
+            onPress={() => showAlert("Galaxy Watch", "Galaxy Watch integration is coming soon.")}
           >
             <View style={styles.settingsLeft}>
               <View style={[styles.appIcon, { backgroundColor: Colors.textSecondary }]}>

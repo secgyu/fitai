@@ -1,4 +1,5 @@
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { useBookmarks } from "@/lib/bookmarks";
 import {
   ExerciseDBItem,
   getAllExercises,
@@ -54,6 +55,7 @@ export default function ExploreScreen() {
   const [exercises, setExercises] = useState<ExerciseDBItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searched, setSearched] = useState(true);
+  const { isBookmarked, toggleBookmark } = useBookmarks();
 
   useEffect(() => {
     (async () => {
@@ -135,10 +137,16 @@ export default function ExploreScreen() {
             {[item.target, ...item.secondaryMuscles.slice(0, 2)].join(", ")}
           </Text>
         </View>
-        <Ionicons name="bookmark-outline" size={20} color={Colors.textMuted} />
+        <TouchableOpacity hitSlop={10} onPress={() => toggleBookmark(item.id)}>
+          <Ionicons
+            name={isBookmarked(item.id) ? "bookmark" : "bookmark-outline"}
+            size={20}
+            color={isBookmarked(item.id) ? Colors.primary : Colors.textMuted}
+          />
+        </TouchableOpacity>
       </TouchableOpacity>
     ),
-    [router],
+    [router, isBookmarked, toggleBookmark],
   );
 
   const listHeader = (

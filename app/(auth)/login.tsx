@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
@@ -6,21 +7,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { showAlert } = useAlert();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,11 +38,11 @@ export default function LoginScreen() {
     } catch (error: any) {
       const code = error?.code;
       if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
-        Alert.alert("Login Failed", "Invalid email or password. Please try again.");
+        showAlert("Login Failed", "Invalid email or password. Please try again.");
       } else if (code === "auth/too-many-requests") {
-        Alert.alert("Too Many Attempts", "Please try again later.");
+        showAlert("Too Many Attempts", "Please try again later.");
       } else {
-        Alert.alert("Error", "An unexpected error occurred. Please try again.");
+        showAlert("Error", "An unexpected error occurred. Please try again.");
       }
     } finally {
       setLoading(false);

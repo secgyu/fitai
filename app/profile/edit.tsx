@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
@@ -5,7 +6,6 @@ import { useRouter } from "expo-router";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -28,6 +28,7 @@ export default function EditProfileScreen() {
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
   const [saving, setSaving] = useState(false);
+  const { showAlert } = useAlert();
 
   useEffect(() => {
     if (!user) return;
@@ -46,7 +47,7 @@ export default function EditProfileScreen() {
   const handleSave = async () => {
     if (!user) return;
     if (!displayName.trim()) {
-      Alert.alert("Error", "Display name is required.");
+      showAlert("Error", "Display name is required.");
       return;
     }
 
@@ -59,9 +60,9 @@ export default function EditProfileScreen() {
         ...(weight ? { weight: parseFloat(weight) } : {}),
         ...(height ? { height: parseFloat(height) } : {}),
       });
-      Alert.alert("Saved", "Your profile has been updated.", [{ text: "OK", onPress: () => router.back() }]);
+      showAlert("Saved", "Your profile has been updated.", [{ text: "OK", onPress: () => router.back() }]);
     } catch {
-      Alert.alert("Error", "Failed to update profile.");
+      showAlert("Error", "Failed to update profile.");
     } finally {
       setSaving(false);
     }

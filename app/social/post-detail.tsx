@@ -1,9 +1,9 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -72,6 +72,7 @@ export default function PostDetailScreen() {
   const [replyTarget, setReplyTarget] = useState<{ commentId: string; username: string } | null>(null);
   const inputRef = useRef<TextInput>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const { showAlert } = useAlert();
 
   const toggleCommentLike = (commentId: string) => {
     setLikedComments((prev) => {
@@ -162,7 +163,7 @@ export default function PostDetailScreen() {
           <TouchableOpacity
             hitSlop={10}
             onPress={() =>
-              Alert.alert("Options", "", [
+              showAlert("Options", undefined, [
                 { text: "Report", style: "destructive" },
                 {
                   text: "Copy Link",

@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { getExerciseGifUrl } from "@/lib/exercisedb";
 import { auth, db } from "@/lib/firebase";
@@ -7,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { addDoc, collection, deleteDoc, doc, increment, setDoc, updateDoc } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type SessionPhase = "workout" | "rest" | "setInput" | "complete";
@@ -15,6 +16,7 @@ type SessionPhase = "workout" | "rest" | "setInput" | "complete";
 export default function WorkoutSessionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { showAlert } = useAlert();
   const params = useLocalSearchParams<{ workout: string; resume: string }>();
 
   const workout = useMemo(() => {
@@ -198,12 +200,12 @@ export default function WorkoutSessionScreen() {
     const completedSets = exerciseLogs.reduce((sum, log) => sum + log.sets.filter((s) => s.completed).length, 0);
 
     if (completedSets === 0) {
-      Alert.alert("End Workout?", "No sets logged yet.", [
+      showAlert("End Workout?", "No sets logged yet.", [
         { text: "Cancel", style: "cancel" },
         { text: "End", style: "destructive", onPress: () => router.back() },
       ]);
     } else {
-      Alert.alert("End Workout?", `Save ${completedSets} completed set${completedSets > 1 ? "s" : ""}?`, [
+      showAlert("End Workout?", `Save ${completedSets} completed set${completedSets > 1 ? "s" : ""}?`, [
         { text: "Cancel", style: "cancel" },
         {
           text: "Discard",
@@ -269,7 +271,7 @@ export default function WorkoutSessionScreen() {
 
       router.replace("/(tabs)");
     } catch {
-      Alert.alert("Error", "Failed to save session.");
+      showAlert("Error", "Failed to save session.");
     } finally {
       setSaving(false);
     }

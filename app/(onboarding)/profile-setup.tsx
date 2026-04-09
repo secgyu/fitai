@@ -1,3 +1,4 @@
+import { useAlert } from "@/components/CustomAlert";
 import StepHeader from "@/components/onboarding/StepHeader";
 import Button from "@/components/ui/Button";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
@@ -7,12 +8,13 @@ import Slider from "@react-native-community/slider";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, updateDoc } from "firebase/firestore";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 const DURATIONS = [30, 45, 60, 90];
 
 export default function ProfileSetupScreen() {
   const router = useRouter();
+  const { showAlert } = useAlert();
   const params = useLocalSearchParams<{
     goal: string;
     level: string;
@@ -44,7 +46,7 @@ export default function ProfileSetupScreen() {
       });
       router.replace("/(tabs)");
     } catch {
-      Alert.alert("Error", "Failed to save profile. Please try again.");
+      showAlert("Error", "Failed to save profile. Please try again.");
     } finally {
       setLoading(false);
     }

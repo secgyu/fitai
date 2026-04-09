@@ -1,5 +1,7 @@
+import { AlertProvider } from "@/components/CustomAlert";
 import CustomSplash from "@/components/SplashScreen";
 import { Colors } from "@/constants/theme";
+import { BookmarkProvider } from "@/lib/bookmarks";
 import { auth, db } from "@/lib/firebase";
 import {
   Lexend_400Regular,
@@ -110,32 +112,36 @@ export default function RootLayout() {
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: Colors.background },
-          animation: "fade",
-        }}
-      >
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="workout/session" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
-        <Stack.Screen name="workout/detail" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="record/progress" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="workout/exercise-detail" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="profile/edit" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="profile/settings" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="profile/privacy" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="profile/terms" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="social/post-detail" options={{ animation: "slide_from_right" }} />
-        <Stack.Screen name="social/ai-chat" options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="social/create-routine" options={{ animation: "slide_from_bottom" }} />
-        <Stack.Screen name="social/notifications" options={{ animation: "slide_from_right" }} />
-      </Stack>
-    </View>
+    <BookmarkProvider>
+      <AlertProvider>
+        <View style={styles.container}>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: Colors.background },
+              animation: "fade",
+            }}
+          >
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(onboarding)" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="workout/session" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+            <Stack.Screen name="workout/detail" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="record/progress" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="workout/exercise-detail" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/edit" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/settings" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/privacy" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/terms" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="social/post-detail" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="social/ai-chat" options={{ animation: "slide_from_bottom" }} />
+            <Stack.Screen name="social/create-routine" options={{ animation: "slide_from_bottom" }} />
+            <Stack.Screen name="social/notifications" options={{ animation: "slide_from_right" }} />
+          </Stack>
+        </View>
+      </AlertProvider>
+    </BookmarkProvider>
   );
 }
 

@@ -1,10 +1,11 @@
+import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface RoutineExercise {
@@ -28,6 +29,7 @@ export default function CreateRoutineScreen() {
   ]);
   const [saving, setSaving] = useState(false);
   const [expandedExercise, setExpandedExercise] = useState<string | null>(null);
+  const { showAlert } = useAlert();
 
   const addExercise = () => {
     setExercises([...exercises, { id: Date.now().toString(), name: "", sets: 3, reps: 10, weight: 0 }]);
@@ -50,11 +52,11 @@ export default function CreateRoutineScreen() {
 
   const handleSave = async () => {
     if (!routineName.trim()) {
-      Alert.alert("Error", "Please enter a routine name.");
+      showAlert("Error", "Please enter a routine name.");
       return;
     }
     if (exercises.some((e) => !e.name.trim())) {
-      Alert.alert("Error", "Please fill in all exercise names.");
+      showAlert("Error", "Please fill in all exercise names.");
       return;
     }
 
@@ -70,9 +72,9 @@ export default function CreateRoutineScreen() {
         exercises: exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight })),
         createdAt: serverTimestamp(),
       });
-      Alert.alert("Saved!", "Your routine has been created.", [{ text: "OK", onPress: () => router.back() }]);
+      showAlert("Saved!", "Your routine has been created.", [{ text: "OK", onPress: () => router.back() }]);
     } catch {
-      Alert.alert("Error", "Failed to save routine.");
+      showAlert("Error", "Failed to save routine.");
     } finally {
       setSaving(false);
     }
@@ -222,11 +224,11 @@ export default function CreateRoutineScreen() {
           activeOpacity={0.8}
           onPress={async () => {
             if (!routineName.trim()) {
-              Alert.alert("Error", "Please enter a routine name first.");
+              showAlert("Error", "Please enter a routine name first.");
               return;
             }
             if (exercises.some((e) => !e.name.trim())) {
-              Alert.alert("Error", "Please fill in all exercise names.");
+              showAlert("Error", "Please fill in all exercise names.");
               return;
             }
             await handleSave();
