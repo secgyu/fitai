@@ -1,6 +1,10 @@
+import ChallengesTab from "@/components/ChallengesTab";
 import { useAlert } from "@/components/CustomAlert";
 import EmptyState from "@/components/EmptyState";
+import PostCard from "@/components/PostCard";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { useFollows } from "@/hooks/useFollows";
+import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { auth, db } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
 import { Post } from "@/types/workout";
@@ -11,16 +15,13 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
-  deleteDoc,
   doc,
   getDocs,
-  onSnapshot,
   orderBy,
   query,
   updateDoc,
-  where,
 } from "firebase/firestore";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -32,8 +33,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ChallengesTab from "@/components/ChallengesTab";
-import PostCard from "@/components/PostCard";
 
 type FeedTab = "foryou" | "following" | "challenges";
 
@@ -45,21 +44,10 @@ export default function SocialScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
 
   const uid = auth.currentUser?.uid;
-
-  const loadFollowing = useCallback(async () => {
-    if (!uid) return;
-    try {
-      const q = query(collection(db, "follows"), where("followerId", "==", uid));
-      const snap = await getDocs(q);
-      setFollowingIds(new Set(snap.docs.map((d) => d.data().followingId)));
-    } catch (err) {
-      console.error("Failed to load following:", err);
-    }
-  }, [uid]);
+  const { followingIds, loadFollowing, toggleFollow } = useFollows(uid);
+  const unreadNotifCount = useUnreadNotifications(uid);
 
   const loadPosts = useCallback(async () => {
     try {
@@ -75,15 +63,6 @@ export default function SocialScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!uid) return;
-    const q = query(collection(db, "notifications"), where("userId", "==", uid));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setUnreadNotifCount(snap.docs.filter((d) => d.data().read === false).length);
-    });
-    return () => unsubscribe();
-  }, [uid]);
-
   useFocusEffect(
     useCallback(() => {
       loadPosts();
@@ -95,47 +74,6 @@ export default function SocialScreen() {
     setRefreshing(true);
     loadPosts();
     loadFollowing();
-  };
-
-  const toggleFollow = async (targetUserId: string) => {
-    if (!uid || uid === targetUserId) return;
-    const isFollowing = followingIds.has(targetUserId);
-
-    setFollowingIds((prev) => {
-      const next = new Set(prev);
-      if (isFollowing) next.delete(targetUserId);
-      else next.add(targetUserId);
-      return next;
-    });
-
-    try {
-      if (isFollowing) {
-        const q = query(
-          collection(db, "follows"),
-          where("followerId", "==", uid),
-          where("followingId", "==", targetUserId),
-        );
-        const snap = await getDocs(q);
-        for (const d of snap.docs) await deleteDoc(doc(db, "follows", d.id));
-      } else {
-        await addDoc(collection(db, "follows"), {
-          followerId: uid,
-          followingId: targetUserId,
-          createdAt: new Date(),
-        });
-        const senderName = auth.currentUser?.displayName || "Someone";
-        createNotification({
-          recipientId: targetUserId,
-          senderId: uid,
-          senderName,
-          type: "follow",
-          title: `${senderName} started following you`,
-          relatedId: uid,
-        });
-      }
-    } catch (err) {
-      console.error("Failed to toggle follow:", err);
-    }
   };
 
   const toggleLike = async (postId: string) => {
