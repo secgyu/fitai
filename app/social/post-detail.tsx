@@ -1,9 +1,11 @@
 import { useAlert } from "@/components/CustomAlert";
+import ScreenHeader from "@/components/ScreenHeader";
 import ScreenLoader from "@/components/ScreenLoader";
 import UserAvatar from "@/components/UserAvatar";
-import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
+import { timeAgo } from "@/lib/utils";
 import { Post, PostComment } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -33,14 +35,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-function timeAgo(date: Date): string {
-  const diff = (Date.now() - date.getTime()) / 1000;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-}
+import CommentCard from "./_components/CommentCard";
+import PostContent from "./_components/PostContent";
 
 export default function PostDetailScreen() {
   const router = useRouter();
@@ -216,62 +212,26 @@ export default function PostDetailScreen() {
   const replies = comments.filter((c) => c.parentId);
   const totalComments = comments.length;
 
-  const renderComment = (c: PostComment, isReply = false) => {
-    const isLiked = c.likes?.includes(uid || "");
-    const commentDate = c.createdAt?.toDate?.() ?? new Date();
-
-    return (
-      <View key={c.id} style={[styles.commentCard, isReply && styles.replyCard]}>
-        <View style={styles.commentHeader}>
-          <UserAvatar size={isReply ? 24 : 32} />
-          <View style={{ flex: 1 }}>
-            <View style={styles.commentMeta}>
-              <Text style={styles.commentUser}>{c.authorName}</Text>
-              <Text style={styles.commentTime}>{timeAgo(commentDate)}</Text>
-            </View>
-          </View>
-          <TouchableOpacity style={styles.commentLike} onPress={() => toggleCommentLike(c)}>
-            <Ionicons
-              name={isLiked ? "heart" : "heart-outline"}
-              size={14}
-              color={isLiked ? Colors.error : Colors.textMuted}
-            />
-            {(c.likes?.length || 0) > 0 && (
-              <Text style={[styles.commentLikeCount, isLiked && { color: Colors.error }]}>{c.likes.length}</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-        <Text style={[styles.commentText, isReply && styles.replyText]}>{c.text}</Text>
-        {!isReply && (
-          <TouchableOpacity onPress={() => handleReply(c.id!, c.authorName)}>
-            <Text style={styles.replyBtn}>REPLY</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    );
-  };
-
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-            <Ionicons name="chevron-back" size={24} color={Colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Post</Text>
-          <TouchableOpacity
-            hitSlop={10}
-            onPress={() =>
-              showAlert("Options", undefined, [
-                { text: "Report", style: "destructive" },
-                { text: "Copy Link", onPress: () => Share.share({ message: "Check out this workout on FitAI!" }) },
-                { text: "Cancel", style: "cancel" },
-              ])
-            }
-          >
-            <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textMuted} />
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader
+          title="Post"
+          right={
+            <TouchableOpacity
+              hitSlop={10}
+              onPress={() =>
+                showAlert("Options", undefined, [
+                  { text: "Report", style: "destructive" },
+                  { text: "Copy Link", onPress: () => Share.share({ message: "Check out this workout on FitAI!" }) },
+                  { text: "Cancel", style: "cancel" },
+                ])
+              }
+            >
+              <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textMuted} />
+            </TouchableOpacity>
+          }
+        />
 
         <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <View style={styles.authorRow}>
@@ -284,68 +244,14 @@ export default function PostDetailScreen() {
             </View>
           </View>
 
-          {post.workoutTitle && (
-            <View style={styles.workoutCard}>
-              <View style={styles.sessionLabelRow}>
-                <Ionicons name="flash" size={14} color={Colors.primary} />
-                <Text style={styles.sessionLabel}>WORKOUT SESSION</Text>
-              </View>
-              <Text style={styles.workoutTitle}>{post.workoutTitle}</Text>
-              {post.workoutStats && (
-                <View style={styles.statsRow}>
-                  <View style={styles.statItem}>
-                    <Text style={styles.statLabel}>DURATION</Text>
-                    <Text style={styles.statValue}>{post.workoutStats.duration}</Text>
-                  </View>
-                  <View style={styles.statItem}>
-                    <Text style={styles.statLabel}>VOLUME</Text>
-                    <Text style={styles.statValue}>{post.workoutStats.volume}</Text>
-                  </View>
-                  <View style={styles.statItem}>
-                    <Text style={styles.statLabel}>SETS</Text>
-                    <Text style={styles.statValue}>{post.workoutStats.sets}</Text>
-                  </View>
-                </View>
-              )}
-              {post.exercises?.map((ex, i) => (
-                <View key={i} style={styles.exerciseRow}>
-                  <Text style={styles.exerciseName}>{ex.name}</Text>
-                  <Text style={styles.exerciseDetail}>{ex.detail}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <Text style={styles.caption}>{post.caption}</Text>
-          {post.hashtags ? <Text style={styles.hashtagsText}>{post.hashtags}</Text> : null}
-
-          <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.actionBtn} onPress={togglePostLike}>
-              <Ionicons
-                name={liked ? "heart" : "heart-outline"}
-                size={22}
-                color={liked ? Colors.error : Colors.textSecondary}
-              />
-              <Text style={styles.actionCount}>{post.likes?.length || 0}</Text>
-            </TouchableOpacity>
-            <View style={styles.actionBtn}>
-              <Ionicons name="chatbubble-outline" size={20} color={Colors.textSecondary} />
-              <Text style={styles.actionCount}>{totalComments}</Text>
-            </View>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => Share.share({ message: `${post.authorName}: ${post.caption}` })}
-            >
-              <Ionicons name="share-social-outline" size={20} color={Colors.textSecondary} />
-            </TouchableOpacity>
-            <TouchableOpacity hitSlop={10} onPress={toggleBookmark}>
-              <Ionicons
-                name={bookmarked ? "bookmark" : "bookmark-outline"}
-                size={20}
-                color={bookmarked ? Colors.primary : Colors.textSecondary}
-              />
-            </TouchableOpacity>
-          </View>
+          <PostContent
+            post={post}
+            liked={liked}
+            bookmarked={bookmarked}
+            totalComments={totalComments}
+            onToggleLike={togglePostLike}
+            onToggleBookmark={toggleBookmark}
+          />
 
           <View style={styles.commentsSection}>
             <Text style={styles.commentsTitle}>Comments ({totalComments})</Text>
@@ -353,9 +259,13 @@ export default function PostDetailScreen() {
               const childReplies = replies.filter((r) => r.parentId === c.id);
               return (
                 <View key={c.id}>
-                  {renderComment(c)}
+                  <CommentCard comment={c} uid={uid} onToggleLike={toggleCommentLike} onReply={handleReply} />
                   {childReplies.length > 0 && (
-                    <View style={styles.repliesContainer}>{childReplies.map((r) => renderComment(r, true))}</View>
+                    <View style={styles.repliesContainer}>
+                      {childReplies.map((r) => (
+                        <CommentCard key={r.id} comment={r} uid={uid} isReply onToggleLike={toggleCommentLike} />
+                      ))}
+                    </View>
                   )}
                 </View>
               );
@@ -403,76 +313,11 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.textSecondary },
   backLink: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.md, color: Colors.primary, marginTop: Spacing.md },
 
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.lg },
-  headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
   scrollContent: { paddingBottom: Spacing.xl },
 
   authorRow: { flexDirection: "row", gap: Spacing.md, alignItems: "center", marginBottom: Spacing.lg },
   authorName: { fontFamily: Fonts.body.bold, fontSize: FontSizes.md, color: Colors.text },
   authorMeta: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
-
-  workoutCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: Spacing.lg,
-  },
-  sessionLabelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: Spacing.sm },
-  sessionLabel: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.primary, letterSpacing: 1 },
-  workoutTitle: {
-    fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes["2xl"],
-    color: Colors.text,
-    marginBottom: Spacing.lg,
-  },
-  statsRow: {
-    flexDirection: "row",
-    backgroundColor: Colors.surfaceLight,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  statItem: { flex: 1, alignItems: "center" },
-  statLabel: {
-    fontFamily: Fonts.body.bold,
-    fontSize: FontSizes.micro,
-    color: Colors.textMuted,
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.md, color: Colors.text },
-  exerciseRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
-  exerciseName: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },
-  exerciseDetail: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
-
-  caption: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.text,
-    lineHeight: 22,
-    marginBottom: Spacing.sm,
-  },
-  hashtagsText: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.primary,
-    lineHeight: 22,
-    marginBottom: Spacing.lg,
-  },
-
-  actionsRow: {
-    flexDirection: "row",
-    gap: Spacing.xl,
-    alignItems: "center",
-    paddingBottom: Spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    marginBottom: Spacing.lg,
-  },
-  actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
-  actionCount: { fontFamily: Fonts.body.medium, fontSize: FontSizes.sm, color: Colors.textSecondary },
 
   commentsSection: {},
   commentsTitle: {
@@ -481,25 +326,6 @@ const styles = StyleSheet.create({
     color: Colors.text,
     marginBottom: Spacing.lg,
   },
-
-  commentCard: { marginBottom: Spacing.md },
-  replyCard: { marginBottom: Spacing.sm },
-  commentHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.xs },
-  commentMeta: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  commentUser: { fontFamily: Fonts.body.bold, fontSize: FontSizes.sm, color: Colors.text },
-  commentTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
-  commentLike: { flexDirection: "row", alignItems: "center", gap: 4 },
-  commentLikeCount: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
-  commentText: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
-    lineHeight: 22,
-    marginLeft: 44,
-    marginBottom: 4,
-  },
-  replyText: { marginLeft: 36 },
-  replyBtn: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.primary, marginLeft: 44 },
 
   repliesContainer: {
     marginLeft: Spacing.xl + Spacing.md,
@@ -534,7 +360,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.md,
+    borderRadius: 12,
     paddingHorizontal: Spacing.md,
     fontFamily: Fonts.body.regular,
     fontSize: FontSizes.sm,

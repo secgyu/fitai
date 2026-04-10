@@ -1,13 +1,14 @@
+import ScreenHeader from "@/components/ScreenHeader";
 import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { addDoc, collection, getDocs, query, serverTimestamp, where } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Line, Path, Rect, Circle as SvgCircle } from "react-native-svg";
+import BarChart from "./_components/BarChart";
+import LineChart from "./_components/LineChart";
 
 type Period = "1M" | "3M" | "6M" | "1Y";
 
@@ -33,7 +34,6 @@ function getPeriodDays(period: Period): number {
 }
 
 export default function ProgressScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [period, setPeriod] = useState<Period>("1M");
   const [sessions, setSessions] = useState<SessionData[]>([]);
@@ -171,13 +171,7 @@ export default function ProgressScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="chevron-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Progress</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader title="Progress" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Timeline Header */}
@@ -325,88 +319,9 @@ export default function ProgressScreen() {
   );
 }
 
-function LineChart({ data }: { data: number[] }) {
-  if (data.length < 2) return null;
-  const W = 300,
-    H = 80,
-    PAD = 10;
-  const min = Math.min(...data) - 1;
-  const max = Math.max(...data) + 1;
-  const range = max - min || 1;
-
-  const points = data.map((v, i) => ({
-    x: PAD + (i / (data.length - 1)) * (W - PAD * 2),
-    y: PAD + (1 - (v - min) / range) * (H - PAD * 2),
-  }));
-
-  const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
-
-  return (
-    <View style={{ alignItems: "center", marginTop: Spacing.sm }}>
-      <Svg width={W} height={H}>
-        <Path d={d} stroke={Colors.primary} strokeWidth={2.5} fill="none" />
-        <SvgCircle cx={points[points.length - 1].x} cy={points[points.length - 1].y} r={4} fill={Colors.primary} />
-      </Svg>
-    </View>
-  );
-}
-
-function BarChart({ data }: { data: { label: string; volume: number }[] }) {
-  const W = 300,
-    H = 120,
-    PAD = 20;
-  const maxVol = Math.max(...data.map((d) => d.volume)) || 1;
-  const barW = Math.min(36, (W - PAD * 2) / data.length - 8);
-
-  return (
-    <View style={{ alignItems: "center", marginVertical: Spacing.sm }}>
-      <Svg width={W} height={H + 20}>
-        <Line x1={PAD} y1={H} x2={W - PAD} y2={H} stroke={Colors.border} strokeWidth={1} />
-        {data.map((item, i) => {
-          const barH = (item.volume / maxVol) * (H - PAD);
-          const x = PAD + i * ((W - PAD * 2) / data.length) + ((W - PAD * 2) / data.length - barW) / 2;
-          const y = H - barH;
-          const isLast = i === data.length - 1;
-          return (
-            <View key={i}>
-              <Rect
-                x={x}
-                y={y}
-                width={barW}
-                height={barH}
-                rx={4}
-                fill={isLast ? Colors.primary : `${Colors.primary}60`}
-              />
-            </View>
-          );
-        })}
-      </Svg>
-      <View style={{ flexDirection: "row", width: W, paddingHorizontal: PAD }}>
-        {data.map((item, i) => (
-          <Text
-            key={i}
-            style={{
-              flex: 1,
-              textAlign: "center",
-              fontFamily: Fonts.body.medium,
-              fontSize: FontSizes.xxs,
-              color: Colors.textMuted,
-            }}
-          >
-            {item.label}
-          </Text>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
   scrollContent: { paddingBottom: Spacing["3xl"] },
-
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.lg },
-  headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.primary },
 
   timelineRow: {
     flexDirection: "row",

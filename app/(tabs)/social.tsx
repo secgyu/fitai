@@ -1,6 +1,5 @@
 import { useAlert } from "@/components/CustomAlert";
 import EmptyState from "@/components/EmptyState";
-import UserAvatar from "@/components/UserAvatar";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
@@ -26,7 +25,6 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -34,16 +32,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ChallengesTab from "./_components/ChallengesTab";
+import PostCard from "./_components/PostCard";
 
 type FeedTab = "foryou" | "following" | "challenges";
-
-function timeAgo(date: Date): string {
-  const diff = (Date.now() - date.getTime()) / 1000;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-}
 
 export default function SocialScreen() {
   const insets = useSafeAreaInsets();
@@ -234,138 +226,6 @@ export default function SocialScreen() {
   const filteredPosts =
     activeTab === "following" ? posts.filter((p) => followingIds.has(p.authorId) || p.authorId === uid) : posts;
 
-  const renderPost = (post: Post) => {
-    const liked = post.likes?.includes(uid || "");
-    const bookmarked = post.bookmarks?.includes(uid || "");
-    const createdDate = post.createdAt?.toDate?.() ?? new Date();
-    const isOwnPost = post.authorId === uid;
-
-    return (
-      <View key={post.id} style={styles.postCard}>
-        <View style={styles.postAuthor}>
-          <TouchableOpacity
-            style={styles.authorLeft}
-            activeOpacity={0.7}
-            onPress={() => {
-              if (isOwnPost) router.push("/(tabs)/profile");
-              else router.push({ pathname: "/profile/user", params: { userId: post.authorId } });
-            }}
-          >
-            <UserAvatar photoURL={post.authorPhotoURL} size={40} />
-            <View>
-              <Text style={styles.authorName}>{post.authorName}</Text>
-              <Text style={styles.authorTime}>{timeAgo(createdDate)}</Text>
-            </View>
-          </TouchableOpacity>
-          <View style={styles.authorActions}>
-            {!isOwnPost && followingIds.has(post.authorId) ? (
-              <TouchableOpacity
-                style={styles.followingBtn}
-                onPress={() =>
-                  showAlert("Unfollow", `Unfollow ${post.authorName}?`, [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Unfollow", style: "destructive", onPress: () => toggleFollow(post.authorId) },
-                  ])
-                }
-              >
-                <Text style={styles.followingBtnText}>FOLLOWING</Text>
-              </TouchableOpacity>
-            ) : !isOwnPost ? (
-              <TouchableOpacity style={styles.followBtn} onPress={() => toggleFollow(post.authorId)}>
-                <Text style={styles.followBtnText}>FOLLOW</Text>
-              </TouchableOpacity>
-            ) : null}
-            <TouchableOpacity hitSlop={10} onPress={() => showPostMenu(post)}>
-              <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {post.workoutTitle && (
-          <TouchableOpacity
-            style={styles.workoutCard}
-            activeOpacity={0.8}
-            onPress={() => router.push({ pathname: "/social/post-detail", params: { postId: post.id } })}
-          >
-            <View style={styles.workoutHeader}>
-              <Text style={styles.workoutTitle}>{post.workoutTitle}</Text>
-              {post.badges && post.badges.length > 0 && (
-                <View style={styles.badgeRow}>
-                  <View style={styles.badge}>
-                    <Ionicons name="trophy" size={12} color={Colors.primary} />
-                  </View>
-                  {post.badges.map((b, i) => (
-                    <View key={i} style={styles.badge}>
-                      <Text style={styles.badgeText}>{b}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-            {post.workoutStats && (
-              <View style={styles.workoutStatsRow}>
-                <View style={styles.workoutStatItem}>
-                  <Ionicons name="time-outline" size={14} color={Colors.textSecondary} />
-                  <Text style={styles.workoutStat}>{post.workoutStats.duration}</Text>
-                </View>
-                <View style={styles.workoutStatItem}>
-                  <Ionicons name="barbell-outline" size={14} color={Colors.textSecondary} />
-                  <Text style={styles.workoutStat}>{post.workoutStats.volume}</Text>
-                </View>
-                <View style={styles.workoutStatItem}>
-                  <Ionicons name="list-outline" size={14} color={Colors.textSecondary} />
-                  <Text style={styles.workoutStat}>{post.workoutStats.sets}</Text>
-                </View>
-              </View>
-            )}
-            {post.exercises?.map((ex, i) => (
-              <View key={i} style={styles.exerciseRow}>
-                <Text style={styles.exerciseName}>{ex.name}</Text>
-                <Text style={styles.exerciseDetail}>{ex.detail}</Text>
-              </View>
-            ))}
-          </TouchableOpacity>
-        )}
-
-        <Text style={styles.caption}>{post.caption}</Text>
-        {post.hashtags ? <Text style={styles.hashtags}>{post.hashtags}</Text> : null}
-
-        <View style={styles.actionsRow}>
-          <View style={styles.actionsLeft}>
-            <TouchableOpacity style={styles.actionBtn} onPress={() => toggleLike(post.id!)}>
-              <Ionicons
-                name={liked ? "heart" : "heart-outline"}
-                size={22}
-                color={liked ? Colors.error : Colors.textSecondary}
-              />
-              <Text style={styles.actionCount}>{post.likes?.length || 0}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => router.push({ pathname: "/social/post-detail", params: { postId: post.id } })}
-            >
-              <Ionicons name="chatbubble-outline" size={20} color={Colors.textSecondary} />
-              <Text style={styles.actionCount}>{post.commentCount || 0}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => Share.share({ message: `${post.authorName}: ${post.caption}` })}
-            >
-              <Ionicons name="share-social-outline" size={20} color={Colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity hitSlop={10} onPress={() => toggleBookmark(post.id!)}>
-            <Ionicons
-              name={bookmarked ? "bookmark" : "bookmark-outline"}
-              size={20}
-              color={bookmarked ? Colors.primary : Colors.textSecondary}
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
-
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -422,52 +282,7 @@ export default function SocialScreen() {
       </View>
 
       {activeTab === "challenges" ? (
-        <ScrollView contentContainerStyle={styles.challengesContainer} showsVerticalScrollIndicator={false}>
-          <View style={styles.challengesHeader}>
-            <Ionicons name="trophy-outline" size={48} color={Colors.primary} />
-            <Text style={styles.challengesTitle}>Fitness Challenges</Text>
-            <Text style={styles.challengesSubtitle}>Compete with friends and earn badges!</Text>
-          </View>
-          {[
-            { icon: "flame", title: "7-Day Streak", desc: "Work out 7 days in a row", progress: "3 / 7 days", pct: 43 },
-            {
-              icon: "barbell",
-              title: "Volume King",
-              desc: "Lift 10,000 kg total this week",
-              progress: "6,240 / 10,000 kg",
-              pct: 62,
-            },
-            {
-              icon: "people",
-              title: "Social Butterfly",
-              desc: "Get 5 followers this month",
-              progress: "2 / 5 followers",
-              pct: 40,
-            },
-            {
-              icon: "calendar",
-              title: "Monthly Warrior",
-              desc: "Complete 20 workouts this month",
-              progress: "8 / 20 sessions",
-              pct: 40,
-            },
-          ].map((c, i) => (
-            <View key={i} style={styles.challengeCard}>
-              <View style={styles.challengeIcon}>
-                <Ionicons name={c.icon as any} size={22} color={Colors.primary} />
-              </View>
-              <View style={styles.challengeInfo}>
-                <Text style={styles.challengeName}>{c.title}</Text>
-                <Text style={styles.challengeDesc}>{c.desc}</Text>
-                <View style={styles.progressBar}>
-                  <View style={[styles.progressFill, { width: `${c.pct}%` }]} />
-                </View>
-                <Text style={styles.challengeProgress}>{c.progress}</Text>
-              </View>
-            </View>
-          ))}
-          <Text style={styles.comingSoonBadge}>More challenges coming soon!</Text>
-        </ScrollView>
+        <ChallengesTab />
       ) : loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
@@ -476,7 +291,18 @@ export default function SocialScreen() {
         <FlatList
           data={filteredPosts}
           keyExtractor={(item) => item.id!}
-          renderItem={({ item }) => renderPost(item)}
+          renderItem={({ item }) => (
+            <PostCard
+              post={item}
+              uid={uid}
+              followingIds={followingIds}
+              onToggleLike={toggleLike}
+              onToggleBookmark={toggleBookmark}
+              onToggleFollow={toggleFollow}
+              onShowMenu={showPostMenu}
+              showAlert={showAlert}
+            />
+          )}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
@@ -557,125 +383,8 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.textSecondary },
   tabTextActive: { color: Colors.background },
 
-  challengesContainer: { paddingHorizontal: Spacing.xl, paddingBottom: 120 },
-  challengesHeader: { alignItems: "center", paddingVertical: Spacing.xl, gap: Spacing.sm },
-  challengesTitle: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.text },
-  challengesSubtitle: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
-  challengeCard: {
-    flexDirection: "row",
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-    gap: Spacing.md,
-  },
-  challengeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: `${Colors.primary}15`,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  challengeInfo: { flex: 1 },
-  challengeName: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.text, marginBottom: 2 },
-  challengeDesc: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.xs,
-    color: Colors.textMuted,
-    marginBottom: Spacing.sm,
-  },
-  progressBar: { height: 6, backgroundColor: Colors.border, borderRadius: 3, marginBottom: 4 },
-  progressFill: { height: 6, backgroundColor: Colors.primary, borderRadius: 3 },
-  challengeProgress: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textSecondary },
-  comingSoonBadge: {
-    fontFamily: Fonts.body.semiBold,
-    fontSize: FontSizes.sm,
-    color: Colors.textMuted,
-    textAlign: "center",
-    marginTop: Spacing.lg,
-  },
-
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   scrollContent: { paddingHorizontal: Spacing.xl, paddingBottom: 100 },
-
-  postCard: { marginBottom: Spacing.xl },
-  postAuthor: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.md },
-  authorLeft: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  authorName: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
-  authorTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
-  authorActions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  followBtn: {
-    borderWidth: 1,
-    borderColor: Colors.text,
-    borderRadius: BorderRadius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 4,
-  },
-  followBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.text },
-  followingBtn: {
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    backgroundColor: `${Colors.primary}15`,
-    borderRadius: BorderRadius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 4,
-  },
-  followingBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.primary },
-
-  workoutCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderLeftWidth: 3,
-    borderLeftColor: Colors.primary,
-    marginBottom: Spacing.sm,
-  },
-  workoutHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Spacing.sm,
-  },
-  workoutTitle: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.lg, color: Colors.text, flex: 1 },
-  badgeRow: { flexDirection: "row", gap: 4 },
-  badge: {
-    backgroundColor: `${Colors.primary}20`,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-  },
-  badgeText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xxs, color: Colors.primary },
-  workoutStatsRow: { flexDirection: "row", gap: Spacing.md, marginBottom: Spacing.sm },
-  workoutStatItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  workoutStat: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textSecondary },
-  exerciseRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
-  exerciseName: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },
-  exerciseDetail: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
-
-  caption: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.text,
-    lineHeight: 22,
-    marginBottom: 4,
-  },
-  hashtags: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.primary,
-    lineHeight: 22,
-    marginBottom: Spacing.md,
-  },
-
-  actionsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  actionsLeft: { flexDirection: "row", gap: Spacing.lg },
-  actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
-  actionCount: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textSecondary },
 
   aiFab: {
     position: "absolute",
