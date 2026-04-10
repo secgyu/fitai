@@ -7,8 +7,8 @@ import { addDoc, collection, getDocs, query, serverTimestamp, where } from "fire
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import BarChart from "./_components/BarChart";
-import LineChart from "./_components/LineChart";
+import BarChart from "@/components/record/BarChart";
+import LineChart from "@/components/record/LineChart";
 
 type Period = "1M" | "3M" | "6M" | "1Y";
 

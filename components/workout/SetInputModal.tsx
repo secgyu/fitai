@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Text, TouchableOpacity, View } from "react-native";
 import { EdgeInsets } from "react-native-safe-area-context";
-import { styles } from "../sessionStyles";
+import { styles } from "@/constants/sessionStyles";
 
 interface SetInputModalProps {
   visible: boolean;

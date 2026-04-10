@@ -35,8 +35,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import CommentCard from "./_components/CommentCard";
-import PostContent from "./_components/PostContent";
+import CommentCard from "@/components/social/CommentCard";
+import PostContent from "@/components/social/PostContent";
 
 export default function PostDetailScreen() {
   const router = useRouter();

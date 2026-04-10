@@ -10,10 +10,10 @@ import { addDoc, collection, deleteDoc, doc, increment, setDoc, updateDoc } from
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import CompleteView from "./_components/CompleteView";
-import RestTimerView from "./_components/RestTimerView";
-import SetInputModal from "./_components/SetInputModal";
-import { styles } from "./sessionStyles";
+import CompleteView from "@/components/workout/CompleteView";
+import RestTimerView from "@/components/workout/RestTimerView";
+import SetInputModal from "@/components/workout/SetInputModal";
+import { styles } from "@/constants/sessionStyles";
 
 type SessionPhase = "workout" | "rest" | "setInput" | "complete";
 

@@ -5,7 +5,7 @@ import { Router } from "expo-router";
 import React from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { EdgeInsets } from "react-native-safe-area-context";
-import { styles } from "../sessionStyles";
+import { styles } from "@/constants/sessionStyles";
 
 const MOODS: { key: Mood; icon: string; label: string }[] = [
   { key: "terrible", icon: "sad-outline", label: "Terrible" },
