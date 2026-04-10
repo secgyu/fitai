@@ -29,6 +29,8 @@ export default function ProfileScreen() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [workoutCount, setWorkoutCount] = useState(0);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
   const [postsView, setPostsView] = useState<"grid" | "video">("grid");
 
@@ -39,9 +41,18 @@ export default function ProfileScreen() {
       (async () => {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) setProfile(snap.data() as UserProfile);
+
         const sessionsQ = query(collection(db, "sessions"), where("userId", "==", user.uid));
         const sessionsSnap = await getDocs(sessionsQ);
         setWorkoutCount(sessionsSnap.size);
+
+        const followersQ = query(collection(db, "follows"), where("followingId", "==", user.uid));
+        const followersSnap = await getDocs(followersQ);
+        setFollowersCount(followersSnap.size);
+
+        const followingQ = query(collection(db, "follows"), where("followerId", "==", user.uid));
+        const followingSnap = await getDocs(followingQ);
+        setFollowingCount(followingSnap.size);
 
         const postsQ = query(collection(db, "posts"), where("authorId", "==", user.uid));
         const postsSnap = await getDocs(postsQ);
@@ -117,11 +128,11 @@ export default function ProfileScreen() {
 
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>0</Text>
+            <Text style={styles.statValue}>{followersCount}</Text>
             <Text style={styles.statLabel}>FOLLOWERS</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>0</Text>
+            <Text style={styles.statValue}>{followingCount}</Text>
             <Text style={styles.statLabel}>FOLLOWING</Text>
           </View>
           <View style={styles.statBox}>

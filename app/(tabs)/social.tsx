@@ -4,13 +4,25 @@ import { auth, db } from "@/lib/firebase";
 import { Post } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { arrayRemove, arrayUnion, collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
+import {
+  addDoc,
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Image,
   RefreshControl,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -37,8 +49,20 @@ export default function SocialScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
 
   const uid = auth.currentUser?.uid;
+
+  const loadFollowing = useCallback(async () => {
+    if (!uid) return;
+    try {
+      const q = query(collection(db, "follows"), where("followerId", "==", uid));
+      const snap = await getDocs(q);
+      setFollowingIds(new Set(snap.docs.map((d) => d.data().followingId)));
+    } catch (err) {
+      console.error("Failed to load following:", err);
+    }
+  }, [uid]);
 
   const loadPosts = useCallback(async () => {
     try {
@@ -57,12 +81,46 @@ export default function SocialScreen() {
   useFocusEffect(
     useCallback(() => {
       loadPosts();
-    }, [loadPosts]),
+      loadFollowing();
+    }, [loadPosts, loadFollowing]),
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
     loadPosts();
+    loadFollowing();
+  };
+
+  const toggleFollow = async (targetUserId: string) => {
+    if (!uid || uid === targetUserId) return;
+    const isFollowing = followingIds.has(targetUserId);
+
+    setFollowingIds((prev) => {
+      const next = new Set(prev);
+      if (isFollowing) next.delete(targetUserId);
+      else next.add(targetUserId);
+      return next;
+    });
+
+    try {
+      if (isFollowing) {
+        const q = query(
+          collection(db, "follows"),
+          where("followerId", "==", uid),
+          where("followingId", "==", targetUserId),
+        );
+        const snap = await getDocs(q);
+        for (const d of snap.docs) await deleteDoc(doc(db, "follows", d.id));
+      } else {
+        await addDoc(collection(db, "follows"), {
+          followerId: uid,
+          followingId: targetUserId,
+          createdAt: new Date(),
+        });
+      }
+    } catch (err) {
+      console.error("Failed to toggle follow:", err);
+    }
   };
 
   const toggleLike = async (postId: string) => {
@@ -113,6 +171,11 @@ export default function SocialScreen() {
     ]);
   };
 
+  const filteredPosts =
+    activeTab === "following"
+      ? posts.filter((p) => followingIds.has(p.authorId) || p.authorId === uid)
+      : posts;
+
   const renderPost = (post: Post) => {
     const liked = post.likes?.includes(uid || "");
     const bookmarked = post.bookmarks?.includes(uid || "");
@@ -136,11 +199,23 @@ export default function SocialScreen() {
             </View>
           </TouchableOpacity>
           <View style={styles.authorActions}>
-            {!isOwnPost && (
-              <TouchableOpacity style={styles.followBtn} disabled>
+            {!isOwnPost && followingIds.has(post.authorId) ? (
+              <TouchableOpacity
+                style={styles.followingBtn}
+                onPress={() =>
+                  showAlert("Unfollow", `Unfollow ${post.authorName}?`, [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Unfollow", style: "destructive", onPress: () => toggleFollow(post.authorId) },
+                  ])
+                }
+              >
+                <Text style={styles.followingBtnText}>FOLLOWING</Text>
+              </TouchableOpacity>
+            ) : !isOwnPost ? (
+              <TouchableOpacity style={styles.followBtn} onPress={() => toggleFollow(post.authorId)}>
                 <Text style={styles.followBtnText}>FOLLOW</Text>
               </TouchableOpacity>
-            )}
+            ) : null}
             <TouchableOpacity hitSlop={10} onPress={() => showPostMenu(post)}>
               <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textMuted} />
             </TouchableOpacity>
@@ -287,23 +362,33 @@ export default function SocialScreen() {
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={filteredPosts}
+          keyExtractor={(item) => item.id!}
+          renderItem={({ item }) => renderPost(item)}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.primary} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={Colors.primary}
+              colors={[Colors.primary]}
+              progressBackgroundColor={Colors.surface}
+            />
           }
-        >
-          {posts.length === 0 ? (
+          ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons name="newspaper-outline" size={48} color={Colors.textMuted} />
-              <Text style={styles.emptyText}>No posts yet</Text>
-              <Text style={styles.emptySubtext}>Complete a workout to share it!</Text>
+              <Text style={styles.emptyText}>
+                {activeTab === "following" ? "No posts from people you follow" : "No posts yet"}
+              </Text>
+              <Text style={styles.emptySubtext}>
+                {activeTab === "following" ? "Follow users to see their posts here!" : "Write your first post!"}
+              </Text>
             </View>
-          ) : (
-            posts.map(renderPost)
-          )}
-        </ScrollView>
+          }
+        />
       )}
 
       <TouchableOpacity
@@ -383,6 +468,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   followBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.text },
+  followingBtn: {
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    backgroundColor: `${Colors.primary}15`,
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 4,
+  },
+  followingBtnText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xs, color: Colors.primary },
 
   workoutCard: {
     backgroundColor: Colors.surface,
