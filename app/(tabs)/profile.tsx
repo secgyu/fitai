@@ -1,10 +1,10 @@
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
+import { Post } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { collection, doc, getDoc, getDocs, orderBy, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { useCallback, useState } from "react";
-import { Post } from "@/types/workout";
 import { Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -43,13 +43,12 @@ export default function ProfileScreen() {
         const sessionsSnap = await getDocs(sessionsQ);
         setWorkoutCount(sessionsSnap.size);
 
-        const postsQ = query(
-          collection(db, "posts"),
-          where("authorId", "==", user.uid),
-          orderBy("createdAt", "desc"),
-        );
+        const postsQ = query(collection(db, "posts"), where("authorId", "==", user.uid));
         const postsSnap = await getDocs(postsQ);
-        setMyPosts(postsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post));
+        const userPosts = postsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }) as Post)
+          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        setMyPosts(userPosts);
       })();
     }, []),
   );
@@ -207,7 +206,9 @@ export default function ProfileScreen() {
                 >
                   <View style={styles.postGridContent}>
                     <Ionicons name="barbell-outline" size={20} color={Colors.primary} />
-                    <Text style={styles.postGridTitle} numberOfLines={2}>{p.workoutTitle || "Post"}</Text>
+                    <Text style={styles.postGridTitle} numberOfLines={2}>
+                      {p.workoutTitle || "Post"}
+                    </Text>
                   </View>
                   <View style={styles.postGridFooter}>
                     <Ionicons name="heart" size={12} color={Colors.error} />
