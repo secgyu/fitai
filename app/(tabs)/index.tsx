@@ -256,7 +256,7 @@ export default function HomeScreen() {
             ))}
 
             <View style={styles.sectionHeader}>
-              <Ionicons name="snow-outline" size={18} color="#64B5F6" />
+              <Ionicons name="snow-outline" size={18} color={Colors.info} />
               <Text style={styles.sectionTitle}>COOL-DOWN</Text>
             </View>
             <View style={styles.cooldownCard}>

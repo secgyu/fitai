@@ -397,7 +397,7 @@ function BarChart({ data }: { data: { label: string; volume: number }[] }) {
               flex: 1,
               textAlign: "center",
               fontFamily: Fonts.body.medium,
-              fontSize: 10,
+              fontSize: FontSizes.xxs,
               color: Colors.textMuted,
             }}
           >

@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   sessionRight: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
   sessionStat: { alignItems: "center" },
   statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.sm, color: Colors.text },
-  statUnit: { fontFamily: Fonts.body.regular, fontSize: 10, color: Colors.textMuted },
+  statUnit: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xxs, color: Colors.textMuted },
 
   emptyState: { alignItems: "center", paddingTop: 60, gap: Spacing.sm },
   emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.textSecondary },

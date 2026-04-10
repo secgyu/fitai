@@ -104,6 +104,7 @@ export default function RecordScreen() {
       }
     }
     setStreak(s);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewYear, viewMonth]);
 
   useEffect(() => {

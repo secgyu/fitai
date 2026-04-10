@@ -204,7 +204,7 @@ export default function SettingsScreen() {
         <View style={styles.sectionCard}>
           <View style={styles.settingsRow}>
             <View style={styles.settingsLeft}>
-              <View style={[styles.appIcon, { backgroundColor: "#4285F4" }]}>
+              <View style={[styles.appIcon, { backgroundColor: Colors.google }]}>
                 <Ionicons name="fitness-outline" size={14} color={Colors.white} />
               </View>
               <View>
@@ -221,7 +221,7 @@ export default function SettingsScreen() {
             onPress={() => showAlert("Apple Health", "Apple Health integration is coming soon.")}
           >
             <View style={styles.settingsLeft}>
-              <View style={[styles.appIcon, { backgroundColor: "#FF2D55" }]}>
+              <View style={[styles.appIcon, { backgroundColor: Colors.apple }]}>
                 <Ionicons name="heart" size={14} color={Colors.white} />
               </View>
               <Text style={styles.settingsText}>Apple Health</Text>
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
 
   sectionLabel: {
     fontFamily: Fonts.body.bold,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.textMuted,
     letterSpacing: 1.5,
     marginBottom: Spacing.sm,

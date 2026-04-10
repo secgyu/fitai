@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 4,
   },
-  notifBadgeText: { fontFamily: Fonts.body.bold, fontSize: 9, color: "#FFF" },
+  notifBadgeText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.micro, color: Colors.white },
 
   tabRow: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.xl, marginBottom: Spacing.md },
   tabChip: {
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: BorderRadius.full,
   },
-  badgeText: { fontFamily: Fonts.body.bold, fontSize: 10, color: Colors.primary },
+  badgeText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xxs, color: Colors.primary },
   workoutStatsRow: { flexDirection: "row", gap: Spacing.md, marginBottom: Spacing.sm },
   workoutStatItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   workoutStat: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textSecondary },

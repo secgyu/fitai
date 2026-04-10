@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     gap: Spacing.sm,
   },
-  imageWrapper: { borderRadius: BorderRadius.sm, overflow: "hidden", backgroundColor: "#808080" },
+  imageWrapper: { borderRadius: BorderRadius.sm, overflow: "hidden", backgroundColor: Colors.placeholder },
   exerciseImage: { width: 64, height: 64 },
   exerciseInfo: { flex: 1 },
   exerciseName: {

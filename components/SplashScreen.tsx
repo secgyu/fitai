@@ -42,6 +42,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
     });
 
     return () => progress.removeListener(listener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const progressWidth = progress.interpolate({

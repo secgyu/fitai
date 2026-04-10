@@ -40,8 +40,8 @@ export default function GoalScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>What's your goal?</Text>
-        <Text style={styles.subtitle}>We'll build your perfect routine based{"\n"}on your choice.</Text>
+        <Text style={styles.title}>What&apos;s your goal?</Text>
+        <Text style={styles.subtitle}>We&apos;ll build your perfect routine based{"\n"}on your choice.</Text>
 
         <View style={styles.cards}>
           {GOALS.map((goal) => (

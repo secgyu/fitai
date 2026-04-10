@@ -79,7 +79,7 @@ export default function LevelScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>
-          What's your <Text style={styles.accent}>level</Text>?
+          What&apos;s your <Text style={styles.accent}>level</Text>?
         </Text>
         <Text style={styles.subtitle}>
           Select the tier that matches your current{"\n"}physical capacity and experience.

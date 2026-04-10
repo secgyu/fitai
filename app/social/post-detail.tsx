@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   statItem: { flex: 1, alignItems: "center" },
-  statLabel: { fontFamily: Fonts.body.bold, fontSize: 9, color: Colors.textMuted, letterSpacing: 1, marginBottom: 4 },
+  statLabel: { fontFamily: Fonts.body.bold, fontSize: FontSizes.micro, color: Colors.textMuted, letterSpacing: 1, marginBottom: 4 },
   statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.md, color: Colors.text },
   exerciseRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
   exerciseName: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },

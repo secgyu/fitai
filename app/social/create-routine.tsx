@@ -61,6 +61,7 @@ export default function CreateRoutineScreen() {
     exercises.forEach((ex) => {
       if (ex.name && !ex.gifUrl) fetchGif(ex.id, ex.name);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const gifTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
   estimateRow: { marginBottom: Spacing.md },
   estimateLabel: {
     fontFamily: Fonts.body.bold,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.textMuted,
     letterSpacing: 1,
     marginBottom: 4,

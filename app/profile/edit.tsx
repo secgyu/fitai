@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   fieldGroup: { marginBottom: Spacing.xl },
   fieldLabel: {
     fontFamily: Fonts.body.bold,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.textMuted,
     letterSpacing: 1.5,
     marginBottom: Spacing.sm,

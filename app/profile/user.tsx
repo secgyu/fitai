@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     borderRightColor: Colors.border,
   },
   statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.text, marginBottom: 4 },
-  statLabel: { fontFamily: Fonts.body.bold, fontSize: 10, color: Colors.textMuted, letterSpacing: 1 },
+  statLabel: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xxs, color: Colors.textMuted, letterSpacing: 1 },
 
   followButton: {
     flexDirection: "row",

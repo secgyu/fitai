@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.text },
   onlineRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
-  onlineText: { fontFamily: Fonts.body.bold, fontSize: 10, color: Colors.textMuted, letterSpacing: 1 },
+  onlineText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xxs, color: Colors.textMuted, letterSpacing: 1 },
 
   messageList: { paddingVertical: Spacing.md, flexGrow: 1 },
   msgRow: { flexDirection: "row", alignItems: "flex-end", gap: Spacing.sm, marginBottom: Spacing.md, maxWidth: "85%" },

@@ -70,7 +70,7 @@ export default function ForgotPasswordScreen() {
 
           <View style={styles.titleSection}>
             <Text style={styles.title}>Forgot Password?</Text>
-            <Text style={styles.subtitle}>Enter your email and we'll send you{"\n"}a reset link.</Text>
+            <Text style={styles.subtitle}>Enter your email and we&apos;ll send you{"\n"}a reset link.</Text>
           </View>
 
           {sent ? (

@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   hashtagSection: { marginBottom: Spacing.xl },
   hashtagLabel: {
     fontFamily: Fonts.body.bold,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.textMuted,
     letterSpacing: 1.5,
     marginBottom: Spacing.sm,

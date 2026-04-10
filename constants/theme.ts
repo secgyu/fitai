@@ -15,6 +15,11 @@ export const Colors = {
   success: "#00E5A0",
   white: "#FFFFFF",
   black: "#000000",
+  info: "#64B5F6",
+  placeholder: "#808080",
+  google: "#4285F4",
+  apple: "#FF2D55",
+  link: "#0A7EA4",
 } as const;
 
 export const Fonts = {
@@ -34,6 +39,8 @@ export const Fonts = {
 } as const;
 
 export const FontSizes = {
+  micro: 9,
+  xxs: 10,
   xs: 12,
   sm: 14,
   md: 16,
@@ -43,6 +50,7 @@ export const FontSizes = {
   "3xl": 30,
   "4xl": 36,
   "5xl": 48,
+  timer: 56,
 } as const;
 
 export const Spacing = {

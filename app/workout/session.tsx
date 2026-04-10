@@ -35,7 +35,7 @@ export default function WorkoutSessionScreen() {
     }
   }, [params.resume]);
 
-  const exercises: Exercise[] = workout?.exercises ?? [];
+  const exercises: Exercise[] = useMemo(() => workout?.exercises ?? [], [workout]);
 
   const [phase, setPhase] = useState<SessionPhase>("workout");
   const [currentExIndex, setCurrentExIndex] = useState(resumeData?.currentExIndex ?? 0);
@@ -71,7 +71,7 @@ export default function WorkoutSessionScreen() {
   const [inputReps, setInputReps] = useState(10);
 
   const [mood, setMood] = useState<Mood | undefined>();
-  const [note, setNote] = useState("");
+  const [note] = useState("");
   const [saving, setSaving] = useState(false);
 
   const currentExercise = exercises[currentExIndex];
@@ -154,6 +154,7 @@ export default function WorkoutSessionScreen() {
       setCurrentSetIndex((prev: number) => prev + 1);
       startRest();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentExIndex, currentSetIndex, inputWeight, inputReps, currentExercise, exercises.length]);
 
   const startRest = useCallback(() => {
@@ -194,7 +195,7 @@ export default function WorkoutSessionScreen() {
       startedAt: new Date(startTimeRef.current),
       savedAt: new Date(),
     });
-  }, [exerciseLogs, elapsedSeconds, workout, currentExIndex, currentSetIndex, params.workout]);
+  }, [exerciseLogs, elapsedSeconds, currentExIndex, currentSetIndex, params.workout]);
 
   const handleClose = useCallback(() => {
     const completedSets = exerciseLogs.reduce((sum, log) => sum + log.sets.filter((s) => s.completed).length, 0);
@@ -225,6 +226,7 @@ export default function WorkoutSessionScreen() {
         },
       ]);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, exerciseLogs, savePartialSession]);
 
   const sessionResult = useMemo<SessionResult>(() => {
@@ -275,6 +277,7 @@ export default function WorkoutSessionScreen() {
     } finally {
       setSaving(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workout, sessionResult, router]);
 
   const renderSetInput = () => (
@@ -663,7 +666,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   gifWrapper: {
-    backgroundColor: "#808080",
+    backgroundColor: Colors.placeholder,
   },
   exerciseGif: {
     width: "100%",
@@ -842,7 +845,7 @@ const styles = StyleSheet.create({
   },
   inputValue: {
     fontFamily: Fonts.heading.bold,
-    fontSize: 56,
+    fontSize: FontSizes.timer,
     color: Colors.text,
     minWidth: 100,
     textAlign: "center",
@@ -949,7 +952,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   upNextGifWrapper: {
-    backgroundColor: "#808080",
+    backgroundColor: Colors.placeholder,
     borderRadius: BorderRadius.sm,
     marginTop: Spacing.sm,
     overflow: "hidden",
@@ -1047,7 +1050,7 @@ const styles = StyleSheet.create({
   },
   moodLabel: {
     fontFamily: Fonts.body.medium,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.textSecondary,
     marginTop: 4,
   },

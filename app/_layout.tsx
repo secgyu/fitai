@@ -86,6 +86,7 @@ export default function RootLayout() {
     } else {
       if (inAuthGroup || inOnboarding) router.replace("/(tabs)");
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authReady, onboardingDone, segments, showSplash]);
 
   useEffect(() => {

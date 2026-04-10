@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 100 },
 
   gifContainer: {
-    backgroundColor: "#808080",
+    backgroundColor: Colors.placeholder,
     borderRadius: BorderRadius.lg,
     overflow: "hidden",
     marginBottom: Spacing.md,
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   },
   overlayLabel: {
     fontFamily: Fonts.body.bold,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.primary,
     letterSpacing: 1.5,
     marginBottom: 2,
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: BorderRadius.full,
   },
-  equipText: { fontFamily: Fonts.body.bold, fontSize: 10, color: Colors.textSecondary, letterSpacing: 0.5 },
+  equipText: { fontFamily: Fonts.body.bold, fontSize: FontSizes.xxs, color: Colors.textSecondary, letterSpacing: 0.5 },
 
   muscleRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, marginBottom: Spacing.lg },
   muscleChip: {
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   historyTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.text },
   historySubLabel: {
     fontFamily: Fonts.body.bold,
-    fontSize: 10,
+    fontSize: FontSizes.xxs,
     color: Colors.textMuted,
     letterSpacing: 1.5,
     marginBottom: Spacing.xs,
