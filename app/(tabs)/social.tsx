@@ -256,7 +256,7 @@ export default function SocialScreen() {
             <Ionicons name="search-outline" size={22} color={Colors.text} />
           </TouchableOpacity>
           <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/create-routine")}>
-            <Ionicons name="create-outline" size={22} color={Colors.text} />
+            <Ionicons name="barbell-outline" size={22} color={Colors.text} />
           </TouchableOpacity>
           <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/notifications")}>
             <Ionicons name="notifications-outline" size={22} color={Colors.text} />
@@ -318,7 +318,7 @@ export default function SocialScreen() {
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + 20 }]}
         activeOpacity={0.8}
-        onPress={() => router.push("/social/create-routine")}
+        onPress={() => router.push("/social/create-post")}
       >
         <Ionicons name="add" size={28} color={Colors.background} />
       </TouchableOpacity>

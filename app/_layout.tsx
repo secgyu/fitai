@@ -135,6 +135,7 @@ export default function RootLayout() {
             <Stack.Screen name="profile/privacy" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="profile/terms" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="social/search" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="social/create-post" options={{ animation: "slide_from_bottom" }} />
             <Stack.Screen name="social/post-detail" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="social/ai-chat" options={{ animation: "slide_from_bottom" }} />
             <Stack.Screen name="social/create-routine" options={{ animation: "slide_from_bottom" }} />

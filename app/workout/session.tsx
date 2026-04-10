@@ -6,7 +6,7 @@ import { playRestTimerEndSound } from "@/lib/sound";
 import { Exercise, ExerciseLog, Mood, SessionResult } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { addDoc, collection, deleteDoc, doc, getDoc, increment, setDoc, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, increment, setDoc, updateDoc } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -269,47 +269,7 @@ export default function WorkoutSessionScreen() {
 
       await deleteDoc(doc(db, "users", user.uid, "activeSession", "current")).catch(() => {});
 
-      showAlert("Workout Complete!", "Share this workout to the community?", [
-        {
-          text: "Share",
-          onPress: async () => {
-            try {
-              const userSnap = await getDoc(doc(db, "users", user.uid));
-              const profile = userSnap.data() || {};
-              const durationMin = Math.round(sessionResult.durationSeconds / 60);
-              const topExercises = sessionResult.exercises.slice(0, 3).map((ex) => {
-                const bestSet = ex.sets.reduce((best, s) => (s.weight > best.weight ? s : best), ex.sets[0]);
-                return { name: ex.name, detail: `${bestSet.weight}kg x ${bestSet.reps}` };
-              });
-
-              await addDoc(collection(db, "posts"), {
-                authorId: user.uid,
-                authorName: profile.displayName || user.displayName || "User",
-                authorUsername: profile.username || `@${user.email?.split("@")[0]}`,
-                authorPhotoURL: profile.photoURL || null,
-                workoutTitle: workout?.title ?? "Workout",
-                workoutStats: {
-                  duration: `${durationMin} min`,
-                  volume: `${sessionResult.totalVolume.toLocaleString()} kg`,
-                  sets: `${sessionResult.totalSets} sets`,
-                },
-                exercises: topExercises,
-                badges: [],
-                caption: sessionResult.note || `Completed ${workout?.title ?? "a workout"}!`,
-                hashtags: "#FitAI #Workout",
-                likes: [],
-                commentCount: 0,
-                bookmarks: [],
-                createdAt: new Date(),
-              });
-            } catch (err) {
-              console.error("Failed to create post:", err);
-            }
-            router.replace("/(tabs)");
-          },
-        },
-        { text: "Skip", style: "cancel", onPress: () => router.replace("/(tabs)") },
-      ]);
+      router.replace("/(tabs)");
     } catch {
       showAlert("Error", "Failed to save session.");
     } finally {
