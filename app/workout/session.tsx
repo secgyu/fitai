@@ -154,7 +154,7 @@ export default function WorkoutSessionScreen() {
       setCurrentSetIndex((prev: number) => prev + 1);
       startRest();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentExIndex, currentSetIndex, inputWeight, inputReps, currentExercise, exercises.length]);
 
   const startRest = useCallback(() => {
@@ -226,7 +226,7 @@ export default function WorkoutSessionScreen() {
         },
       ]);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, exerciseLogs, savePartialSession]);
 
   const sessionResult = useMemo<SessionResult>(() => {
@@ -277,7 +277,7 @@ export default function WorkoutSessionScreen() {
     } finally {
       setSaving(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workout, sessionResult, router]);
 
   const renderSetInput = () => (

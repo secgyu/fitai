@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { Colors, Fonts, FontSizes, Spacing, BorderRadius } from "@/constants/theme";
-import Button from "@/components/ui/Button";
-import StepHeader from "@/components/onboarding/StepHeader";
 import SelectionCard from "@/components/onboarding/SelectionCard";
+import StepHeader from "@/components/onboarding/StepHeader";
+import Button from "@/components/ui/Button";
+import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 const LEVELS = [
   {
