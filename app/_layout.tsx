@@ -132,6 +132,9 @@ export default function RootLayout() {
             <Stack.Screen name="workout/exercise-detail" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="profile/edit" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="profile/settings" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/follow-list" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/workout-history" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="profile/user" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="profile/privacy" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="profile/terms" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="social/search" options={{ animation: "slide_from_right" }} />

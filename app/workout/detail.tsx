@@ -40,16 +40,20 @@ export default function WorkoutDetailScreen() {
       const snap = await getDoc(doc(db, "sessions", id));
       if (!snap.exists()) return;
       const data = snap.data();
+      const exercises: ExerciseLog[] = data.exercises ?? data.exerciseLogs ?? [];
+      const totalSets =
+        data.totalSets ?? exercises.reduce((sum: number, ex: ExerciseLog) => sum + (ex.sets?.length || 0), 0);
+      const durationMin = data.durationMin ?? (data.duration ? Math.round(data.duration / 60) : 0);
       setSession({
-        routineName: data.routineName ?? "Workout",
-        startedAt: data.startedAt?.toDate?.() ?? new Date(),
-        durationMin: data.durationMin ?? 0,
+        routineName: data.routineName ?? data.title ?? "Workout",
+        startedAt: (data.startedAt ?? data.date)?.toDate?.() ?? new Date(),
+        durationMin,
         totalVolume: data.totalVolume ?? 0,
-        totalSets: data.totalSets ?? 0,
-        estimatedCalories: data.estimatedCalories ?? 0,
+        totalSets,
+        estimatedCalories: data.estimatedCalories ?? Math.round(durationMin * 5),
         mood: data.mood,
         note: data.note,
-        exercises: data.exercises ?? [],
+        exercises,
       });
     })();
   }, [id]);

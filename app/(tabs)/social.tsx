@@ -172,9 +172,7 @@ export default function SocialScreen() {
   };
 
   const filteredPosts =
-    activeTab === "following"
-      ? posts.filter((p) => followingIds.has(p.authorId) || p.authorId === uid)
-      : posts;
+    activeTab === "following" ? posts.filter((p) => followingIds.has(p.authorId) || p.authorId === uid) : posts;
 
   const renderPost = (post: Post) => {
     const liked = post.likes?.includes(uid || "");
@@ -185,7 +183,14 @@ export default function SocialScreen() {
     return (
       <View key={post.id} style={styles.postCard}>
         <View style={styles.postAuthor}>
-          <TouchableOpacity style={styles.authorLeft} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.authorLeft}
+            activeOpacity={0.7}
+            onPress={() => {
+              if (isOwnPost) router.push("/(tabs)/profile");
+              else router.push({ pathname: "/profile/user", params: { userId: post.authorId } });
+            }}
+          >
             <View style={styles.authorAvatar}>
               {post.authorPhotoURL ? (
                 <Image source={{ uri: post.authorPhotoURL }} style={styles.authorAvatarImg} />

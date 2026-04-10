@@ -127,18 +127,24 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
+          <TouchableOpacity
+            style={styles.statBox}
+            onPress={() => router.push({ pathname: "/profile/follow-list", params: { tab: "followers" } })}
+          >
             <Text style={styles.statValue}>{followersCount}</Text>
             <Text style={styles.statLabel}>FOLLOWERS</Text>
-          </View>
-          <View style={styles.statBox}>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.statBox}
+            onPress={() => router.push({ pathname: "/profile/follow-list", params: { tab: "following" } })}
+          >
             <Text style={styles.statValue}>{followingCount}</Text>
             <Text style={styles.statLabel}>FOLLOWING</Text>
-          </View>
-          <View style={styles.statBox}>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.statBox} onPress={() => router.push("/profile/workout-history")}>
             <Text style={styles.statValue}>{workoutCount}</Text>
             <Text style={styles.statLabel}>WORKOUTS</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.section}>
