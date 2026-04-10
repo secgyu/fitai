@@ -1,10 +1,14 @@
+import EmptyState from "@/components/EmptyState";
+import ScreenHeader from "@/components/ScreenHeader";
+import ScreenLoader from "@/components/ScreenLoader";
+import UserAvatar from "@/components/UserAvatar";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface UserItem {
@@ -76,13 +80,7 @@ export default function FollowListScreen() {
       activeOpacity={0.7}
       onPress={() => router.push({ pathname: "/profile/user", params: { userId: item.uid } })}
     >
-      <View style={styles.userAvatar}>
-        {item.photoURL ? (
-          <Image source={{ uri: item.photoURL }} style={styles.userAvatarImg} />
-        ) : (
-          <Ionicons name="person" size={20} color={Colors.textMuted} />
-        )}
-      </View>
+      <UserAvatar photoURL={item.photoURL} size={48} />
       <View style={styles.userInfo}>
         <Text style={styles.userName}>{item.displayName}</Text>
         <Text style={styles.userUsername}>{item.username}</Text>
@@ -98,13 +96,7 @@ export default function FollowListScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{activeTab === "followers" ? "Followers" : "Following"}</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader title={activeTab === "followers" ? "Followers" : "Following"} />
 
       <View style={styles.tabRow}>
         <TouchableOpacity
@@ -126,9 +118,7 @@ export default function FollowListScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
+        <ScreenLoader />
       ) : (
         <FlatList
           data={data}
@@ -136,12 +126,10 @@ export default function FollowListScreen() {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="people-outline" size={48} color={Colors.textMuted} />
-              <Text style={styles.emptyText}>
-                {activeTab === "followers" ? "No followers yet" : "Not following anyone"}
-              </Text>
-            </View>
+            <EmptyState
+              icon="people-outline"
+              title={activeTab === "followers" ? "No followers yet" : "Not following anyone"}
+            />
           }
         />
       )}
@@ -151,13 +139,6 @@ export default function FollowListScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-  },
-  headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
 
   tabRow: { flexDirection: "row", marginBottom: Spacing.lg, gap: Spacing.sm },
   tab: {
@@ -172,7 +153,6 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.textSecondary },
   tabTextActive: { color: Colors.background },
 
-  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   listContent: { paddingBottom: Spacing["3xl"] },
 
   userCard: {
@@ -183,18 +163,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  userAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
-  userAvatarImg: { width: 48, height: 48, borderRadius: 24 },
   userInfo: { flex: 1 },
   userName: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.md, color: Colors.text },
   userUsername: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
@@ -204,7 +172,4 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 2,
   },
-
-  emptyState: { alignItems: "center", paddingTop: 60, gap: Spacing.sm },
-  emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.textSecondary },
 });

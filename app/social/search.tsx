@@ -1,3 +1,6 @@
+import EmptyState from "@/components/EmptyState";
+import ScreenHeader from "@/components/ScreenHeader";
+import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { db } from "@/lib/firebase";
 import { Post } from "@/types/workout";
@@ -5,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function timeAgo(date: Date): string {
@@ -88,10 +91,8 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
+      <ScreenHeader title="Search Community" />
+      <View style={styles.searchRow}>
         <View style={styles.searchBar}>
           <Ionicons name="search" size={18} color={Colors.textMuted} />
           <TextInput
@@ -112,9 +113,7 @@ export default function SearchScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
+        <ScreenLoader />
       ) : (
         <FlatList
           data={filtered}
@@ -126,12 +125,7 @@ export default function SearchScreen() {
               {keyword ? `${filtered.length} results for "${searchText}"` : `${filtered.length} posts`}
             </Text>
           }
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="search-outline" size={48} color={Colors.textMuted} />
-              <Text style={styles.emptyText}>No results found</Text>
-            </View>
-          }
+          ListEmptyComponent={<EmptyState icon="search-outline" title="No results found" />}
         />
       )}
     </View>
@@ -140,9 +134,9 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  header: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.lg },
+  searchRow: { marginBottom: Spacing.lg },
   searchBar: {
-    flex: 1,
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
@@ -159,7 +153,6 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.sm,
     color: Colors.text,
   },
-  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   listContent: { paddingBottom: Spacing["3xl"] },
   resultCount: {
     fontFamily: Fonts.body.semiBold,
@@ -206,6 +199,4 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     marginTop: 4,
   },
-  emptyState: { alignItems: "center", paddingTop: 60, gap: Spacing.sm },
-  emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.textSecondary },
 });

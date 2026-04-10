@@ -1,4 +1,7 @@
 import { useAlert } from "@/components/CustomAlert";
+import EmptyState from "@/components/EmptyState";
+import ScreenHeader from "@/components/ScreenHeader";
+import UserAvatar from "@/components/UserAvatar";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
@@ -7,7 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface UserProfile {
@@ -114,24 +117,12 @@ export default function UserProfileScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{displayName}</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader title={displayName} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.avatarSection}>
-          <View style={styles.avatarRing}>
-            {profile?.photoURL ? (
-              <Image source={{ uri: profile.photoURL }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={40} color={Colors.textMuted} />
-              </View>
-            )}
+          <View style={styles.avatarWrap}>
+            <UserAvatar photoURL={profile?.photoURL} size={90} showBorder borderColor={Colors.primary} />
           </View>
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.username}>{username}</Text>
@@ -176,10 +167,7 @@ export default function UserProfileScreen() {
         <View style={styles.postsSection}>
           <Text style={styles.postsTitle}>Posts ({posts.length})</Text>
           {posts.length === 0 ? (
-            <View style={styles.emptyPosts}>
-              <Ionicons name="images-outline" size={36} color={Colors.textMuted} />
-              <Text style={styles.emptyText}>No posts yet</Text>
-            </View>
+            <EmptyState icon="images-outline" title="No posts yet" />
           ) : (
             <View style={styles.postsGrid}>
               {posts.map((p) => (
@@ -209,31 +197,10 @@ export default function UserProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.lg },
-  headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
   scrollContent: { paddingBottom: Spacing["3xl"] },
 
   avatarSection: { alignItems: "center", marginBottom: Spacing.lg },
-  avatarRing: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderWidth: 3,
-    borderColor: Colors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: Spacing.md,
-    overflow: "hidden",
-  },
-  avatar: { width: 94, height: 94, borderRadius: 47 },
-  avatarPlaceholder: {
-    width: 94,
-    height: 94,
-    borderRadius: 47,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  avatarWrap: { marginBottom: Spacing.md },
   name: { fontFamily: Fonts.heading.bold, fontSize: FontSizes["2xl"], color: Colors.text, marginBottom: 2 },
   username: {
     fontFamily: Fonts.body.regular,
@@ -291,8 +258,6 @@ const styles = StyleSheet.create({
     color: Colors.text,
     marginBottom: Spacing.md,
   },
-  emptyPosts: { alignItems: "center", paddingVertical: Spacing["2xl"], gap: Spacing.sm },
-  emptyText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.textSecondary },
   postsGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   postGridItem: {
     width: "48%",

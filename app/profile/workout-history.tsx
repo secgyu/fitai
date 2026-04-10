@@ -1,10 +1,13 @@
+import EmptyState from "@/components/EmptyState";
+import ScreenHeader from "@/components/ScreenHeader";
+import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface Session {
@@ -104,18 +107,10 @@ export default function WorkoutHistoryScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Workout History</Text>
-        <Text style={styles.countBadge}>{sessions.length}</Text>
-      </View>
+      <ScreenHeader title="Workout History" />
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
+        <ScreenLoader />
       ) : (
         <FlatList
           data={sessions}
@@ -123,11 +118,7 @@ export default function WorkoutHistoryScreen() {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="barbell-outline" size={48} color={Colors.textMuted} />
-              <Text style={styles.emptyText}>No workouts yet</Text>
-              <Text style={styles.emptySubtext}>Start your first workout!</Text>
-            </View>
+            <EmptyState icon="barbell-outline" title="No workouts yet" subtitle="Start your first workout!" />
           }
         />
       )}
@@ -137,29 +128,7 @@ export default function WorkoutHistoryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-    gap: Spacing.md,
-  },
-  headerTitle: {
-    flex: 1,
-    fontFamily: Fonts.heading.semiBold,
-    fontSize: FontSizes.lg,
-    color: Colors.text,
-  },
-  countBadge: {
-    fontFamily: Fonts.heading.bold,
-    fontSize: FontSizes.sm,
-    color: Colors.primary,
-    backgroundColor: `${Colors.primary}15`,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.full,
-  },
 
-  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   listContent: { paddingBottom: Spacing["3xl"] },
 
   sessionCard: {
@@ -189,8 +158,4 @@ const styles = StyleSheet.create({
   sessionStat: { alignItems: "center" },
   statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.sm, color: Colors.text },
   statUnit: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xxs, color: Colors.textMuted },
-
-  emptyState: { alignItems: "center", paddingTop: 60, gap: Spacing.sm },
-  emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.textSecondary },
-  emptySubtext: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
 });

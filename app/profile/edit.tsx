@@ -1,4 +1,5 @@
 import { useAlert } from "@/components/CustomAlert";
+import ScreenHeader from "@/components/ScreenHeader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db, storage } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
@@ -109,15 +110,14 @@ export default function EditProfileScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-            <Ionicons name="chevron-back" size={24} color={Colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Edit Profile</Text>
-          <TouchableOpacity onPress={handleSave} disabled={saving}>
-            <Text style={[styles.saveBtn, saving && { opacity: 0.5 }]}>{saving ? "Saving..." : "Save"}</Text>
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader
+          title="Edit Profile"
+          right={
+            <TouchableOpacity onPress={handleSave} disabled={saving}>
+              <Text style={[styles.saveBtn, saving && { opacity: 0.5 }]}>{saving ? "Saving..." : "Save"}</Text>
+            </TouchableOpacity>
+          }
+        />
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <TouchableOpacity style={styles.avatarSection} onPress={pickImage} activeOpacity={0.7}>
@@ -215,8 +215,6 @@ export default function EditProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.xl },
-  headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
   saveBtn: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.primary },
 
   scrollContent: { paddingBottom: Spacing["3xl"] },

@@ -1,3 +1,4 @@
+import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { generateWorkout } from "@/lib/openai";
@@ -85,9 +86,7 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={[styles.centered, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Generating your workout...</Text>
-        <Text style={styles.loadingSubtext}>AI is analyzing your profile</Text>
+        <ScreenLoader />
       </View>
     );
   }
@@ -306,18 +305,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: Spacing.xl,
-  },
-  loadingText: {
-    fontFamily: Fonts.heading.semiBold,
-    fontSize: FontSizes.lg,
-    color: Colors.text,
-    marginTop: Spacing.lg,
-  },
-  loadingSubtext: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
-    marginTop: Spacing.xs,
   },
   errorTitle: {
     fontFamily: Fonts.heading.bold,

@@ -1,3 +1,5 @@
+import EmptyState from "@/components/EmptyState";
+import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { useBookmarks } from "@/lib/bookmarks";
 import {
@@ -11,17 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { FlatList, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BODY_PARTS = [
@@ -229,21 +221,17 @@ export default function ExploreScreen() {
       </ScrollView>
 
       {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loadingText}>Loading exercises...</Text>
+        <View style={styles.loadingScreenLoaderWrap}>
+          <ScreenLoader />
         </View>
       ) : !searched ? (
-        <View style={styles.centered}>
-          <Ionicons name="barbell-outline" size={64} color={Colors.border} />
-          <Text style={styles.emptyTitle}>Exercise Library</Text>
-          <Text style={styles.emptyText}>Search or select a filter to browse exercises</Text>
-        </View>
+        <EmptyState
+          icon="barbell-outline"
+          title="Exercise Library"
+          subtitle="Search or select a filter to browse exercises"
+        />
       ) : exercises.length === 0 ? (
-        <View style={styles.centered}>
-          <Ionicons name="search-outline" size={48} color={Colors.textMuted} />
-          <Text style={styles.emptyText}>No exercises found</Text>
-        </View>
+        <EmptyState icon="search-outline" title="No exercises found" />
       ) : (
         <View style={styles.resultsHeader}>
           <Text style={styles.resultsTitle}>
@@ -318,20 +306,7 @@ const styles = StyleSheet.create({
   resultsTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
   resultsCount: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textMuted },
 
-  centered: { paddingVertical: Spacing["3xl"], justifyContent: "center", alignItems: "center", gap: Spacing.sm },
-  loadingText: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
-    marginTop: Spacing.sm,
-  },
-  emptyTitle: {
-    fontFamily: Fonts.heading.semiBold,
-    fontSize: FontSizes.xl,
-    color: Colors.textSecondary,
-    marginTop: Spacing.sm,
-  },
-  emptyText: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted, textAlign: "center" },
+  loadingScreenLoaderWrap: { minHeight: 320, flexGrow: 1 },
 
   listContent: { paddingBottom: Spacing["3xl"] },
   exerciseCard: {

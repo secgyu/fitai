@@ -1,19 +1,11 @@
+import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { addDoc, collection, getDocs, query, serverTimestamp, where } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Line, Path, Rect, Circle as SvgCircle } from "react-native-svg";
 
@@ -171,8 +163,8 @@ export default function ProgressScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }, styles.centered]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <ScreenLoader />
       </View>
     );
   }
@@ -411,7 +403,6 @@ function BarChart({ data }: { data: { label: string; volume: number }[] }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  centered: { justifyContent: "center", alignItems: "center" },
   scrollContent: { paddingBottom: Spacing["3xl"] },
 
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.lg },

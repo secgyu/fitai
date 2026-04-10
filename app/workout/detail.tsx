@@ -1,11 +1,12 @@
+import ScreenHeader from "@/components/ScreenHeader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { db } from "@/lib/firebase";
 import { ExerciseLog } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface SessionData {
@@ -29,7 +30,6 @@ const MOOD_ICON_MAP: Record<string, string> = {
 };
 
 export default function WorkoutDetailScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [session, setSession] = useState<SessionData | null>(null);
@@ -66,22 +66,9 @@ export default function WorkoutDetailScreen() {
     );
   }
 
-  const dateStr = session.startedAt.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-
   return (
     <View style={[styles.container, { paddingTop: insets.top + Spacing.sm }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="chevron-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {dateStr} — {session.routineName}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader title="Session Detail" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.summaryCard}>
@@ -179,18 +166,6 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: "center",
     marginTop: Spacing["2xl"],
-  },
-
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-  },
-  headerTitle: {
-    fontFamily: Fonts.heading.semiBold,
-    fontSize: FontSizes.md,
-    color: Colors.primary,
   },
 
   summaryCard: {

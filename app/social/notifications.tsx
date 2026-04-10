@@ -1,10 +1,12 @@
+import EmptyState from "@/components/EmptyState";
+import ScreenLoader from "@/components/ScreenLoader";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { collection, doc, onSnapshot, query, updateDoc, where, writeBatch } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NotifItem {
@@ -173,8 +175,8 @@ export default function NotificationsScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.center, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <ScreenLoader />
       </View>
     );
   }
@@ -206,13 +208,11 @@ export default function NotificationsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="notifications-off-outline" size={48} color={Colors.textMuted} />
-            <Text style={styles.emptyTitle}>No notifications yet</Text>
-            <Text style={styles.emptyBody}>
-              When someone follows you, likes or comments on your post, you&apos;ll see it here.
-            </Text>
-          </View>
+          <EmptyState
+            icon="notifications-off-outline"
+            title="No notifications yet"
+            subtitle="When someone follows you, likes or comments on your post, you'll see it here."
+          />
         }
         ListFooterComponent={notifications.length > 0 ? <Text style={styles.endText}>END OF NOTIFICATIONS</Text> : null}
         contentContainerStyle={styles.scrollContent}
@@ -224,7 +224,6 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background, paddingHorizontal: Spacing.xl },
-  center: { justifyContent: "center", alignItems: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.lg },
   headerTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
   markReadBtn: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.primary },
@@ -282,16 +281,6 @@ const styles = StyleSheet.create({
   notifBody: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted, marginTop: 2 },
 
   notifTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
-
-  emptyState: { alignItems: "center", paddingTop: 80, gap: Spacing.sm, paddingHorizontal: Spacing.xl },
-  emptyTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.text },
-  emptyBody: {
-    fontFamily: Fonts.body.regular,
-    fontSize: FontSizes.sm,
-    color: Colors.textMuted,
-    textAlign: "center",
-    lineHeight: 20,
-  },
 
   endText: {
     fontFamily: Fonts.body.regular,

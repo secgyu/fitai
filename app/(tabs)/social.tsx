@@ -1,4 +1,6 @@
 import { useAlert } from "@/components/CustomAlert";
+import EmptyState from "@/components/EmptyState";
+import UserAvatar from "@/components/UserAvatar";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
@@ -23,7 +25,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   RefreshControl,
   ScrollView,
   Share,
@@ -250,13 +251,7 @@ export default function SocialScreen() {
               else router.push({ pathname: "/profile/user", params: { userId: post.authorId } });
             }}
           >
-            <View style={styles.authorAvatar}>
-              {post.authorPhotoURL ? (
-                <Image source={{ uri: post.authorPhotoURL }} style={styles.authorAvatarImg} />
-              ) : (
-                <Ionicons name="person" size={18} color={Colors.textMuted} />
-              )}
-            </View>
+            <UserAvatar photoURL={post.authorPhotoURL} size={40} />
             <View>
               <Text style={styles.authorName}>{post.authorName}</Text>
               <Text style={styles.authorTime}>{timeAgo(createdDate)}</Text>
@@ -494,15 +489,11 @@ export default function SocialScreen() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="newspaper-outline" size={48} color={Colors.textMuted} />
-              <Text style={styles.emptyText}>
-                {activeTab === "following" ? "No posts from people you follow" : "No posts yet"}
-              </Text>
-              <Text style={styles.emptySubtext}>
-                {activeTab === "following" ? "Follow users to see their posts here!" : "Write your first post!"}
-              </Text>
-            </View>
+            <EmptyState
+              icon="newspaper-outline"
+              title={activeTab === "following" ? "No posts from people you follow" : "No posts yet"}
+              subtitle={activeTab === "following" ? "Follow users to see their posts here!" : "Write your first post!"}
+            />
           }
         />
       )}
@@ -609,25 +600,10 @@ const styles = StyleSheet.create({
 
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   scrollContent: { paddingHorizontal: Spacing.xl, paddingBottom: 100 },
-  emptyState: { alignItems: "center", paddingTop: 80, gap: Spacing.sm },
-  emptyText: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.lg, color: Colors.textSecondary },
-  emptySubtext: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
 
   postCard: { marginBottom: Spacing.xl },
   postAuthor: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.md },
   authorLeft: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  authorAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
-  authorAvatarImg: { width: 40, height: 40, borderRadius: 20 },
   authorName: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.text },
   authorTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
   authorActions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },

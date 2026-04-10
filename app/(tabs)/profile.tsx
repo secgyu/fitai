@@ -1,3 +1,4 @@
+import UserAvatar from "@/components/UserAvatar";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { Post } from "@/types/workout";
@@ -5,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { useCallback, useState } from "react";
-import { Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface UserProfile {
@@ -106,16 +107,16 @@ export default function ProfileScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.avatarSection}>
-          <TouchableOpacity style={styles.avatarRing} onPress={() => router.push("/profile/edit")} activeOpacity={0.8}>
-            {profile?.photoURL ? (
-              <Image source={{ uri: profile.photoURL }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={40} color={Colors.textMuted} />
+          <TouchableOpacity
+            style={styles.avatarTouchable}
+            onPress={() => router.push("/profile/edit")}
+            activeOpacity={0.8}
+          >
+            <View style={styles.avatarWithBadge}>
+              <UserAvatar photoURL={profile?.photoURL} size={90} showBorder borderColor={Colors.primary} />
+              <View style={styles.cameraBadge}>
+                <Ionicons name="camera" size={12} color={Colors.background} />
               </View>
-            )}
-            <View style={styles.cameraBadge}>
-              <Ionicons name="camera" size={12} color={Colors.background} />
             </View>
           </TouchableOpacity>
           <Text style={styles.name}>{displayName}</Text>
@@ -258,26 +259,8 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: Spacing["3xl"] },
 
   avatarSection: { alignItems: "center", paddingVertical: Spacing.lg },
-  avatarRing: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderWidth: 3,
-    borderColor: Colors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: Spacing.md,
-    position: "relative",
-  },
-  avatar: { width: 90, height: 90, borderRadius: 45 },
-  avatarPlaceholder: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  avatarTouchable: { marginBottom: Spacing.md },
+  avatarWithBadge: { position: "relative", width: 90, height: 90 },
   cameraBadge: {
     position: "absolute",
     bottom: 2,

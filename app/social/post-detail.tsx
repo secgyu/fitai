@@ -1,4 +1,6 @@
 import { useAlert } from "@/components/CustomAlert";
+import ScreenLoader from "@/components/ScreenLoader";
+import UserAvatar from "@/components/UserAvatar";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
@@ -20,8 +22,6 @@ import {
 } from "firebase/firestore";
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -192,7 +192,7 @@ export default function PostDetailScreen() {
   if (loading) {
     return (
       <View style={[styles.container, styles.loadingContainer, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+        <ScreenLoader />
       </View>
     );
   }
@@ -223,9 +223,7 @@ export default function PostDetailScreen() {
     return (
       <View key={c.id} style={[styles.commentCard, isReply && styles.replyCard]}>
         <View style={styles.commentHeader}>
-          <View style={[styles.commentAvatarSmall, isReply && styles.replyAvatar]}>
-            <Ionicons name="person" size={isReply ? 10 : 14} color={Colors.textMuted} />
-          </View>
+          <UserAvatar size={isReply ? 24 : 32} />
           <View style={{ flex: 1 }}>
             <View style={styles.commentMeta}>
               <Text style={styles.commentUser}>{c.authorName}</Text>
@@ -277,13 +275,7 @@ export default function PostDetailScreen() {
 
         <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <View style={styles.authorRow}>
-            <View style={styles.authorAvatar}>
-              {post.authorPhotoURL ? (
-                <Image source={{ uri: post.authorPhotoURL }} style={styles.authorAvatarImg} />
-              ) : (
-                <Ionicons name="person" size={20} color={Colors.textMuted} />
-              )}
-            </View>
+            <UserAvatar photoURL={post.authorPhotoURL} size={48} />
             <View style={{ flex: 1 }}>
               <Text style={styles.authorName}>{post.authorName}</Text>
               <Text style={styles.authorMeta}>
@@ -416,18 +408,6 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: Spacing.xl },
 
   authorRow: { flexDirection: "row", gap: Spacing.md, alignItems: "center", marginBottom: Spacing.lg },
-  authorAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
-  authorAvatarImg: { width: 48, height: 48, borderRadius: 24 },
   authorName: { fontFamily: Fonts.body.bold, fontSize: FontSizes.md, color: Colors.text },
   authorMeta: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
 
@@ -455,7 +435,13 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   statItem: { flex: 1, alignItems: "center" },
-  statLabel: { fontFamily: Fonts.body.bold, fontSize: FontSizes.micro, color: Colors.textMuted, letterSpacing: 1, marginBottom: 4 },
+  statLabel: {
+    fontFamily: Fonts.body.bold,
+    fontSize: FontSizes.micro,
+    color: Colors.textMuted,
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
   statValue: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.md, color: Colors.text },
   exerciseRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
   exerciseName: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary },
@@ -499,15 +485,6 @@ const styles = StyleSheet.create({
   commentCard: { marginBottom: Spacing.md },
   replyCard: { marginBottom: Spacing.sm },
   commentHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.xs },
-  commentAvatarSmall: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  replyAvatar: { width: 24, height: 24, borderRadius: 12 },
   commentMeta: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   commentUser: { fontFamily: Fonts.body.bold, fontSize: FontSizes.sm, color: Colors.text },
   commentTime: { fontFamily: Fonts.body.regular, fontSize: FontSizes.xs, color: Colors.textMuted },
