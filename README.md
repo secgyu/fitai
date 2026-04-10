@@ -1,50 +1,53 @@
-# Welcome to your Expo app 👋
+# FitAI
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+AI 기반 개인 맞춤형 피트니스 플랫폼
 
-## Get started
+## 프로젝트 구조
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+fitai/
+├── mobile/     React Native (Expo) 모바일 앱
+├── web/        Next.js 어드민 웹
+└── README.md
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Mobile App
 
-## Learn more
+AI가 사용자의 목표·체력 수준에 맞춰 운동 루틴을 생성하고, 소셜 커뮤니티에서 운동을 공유하는 피트니스 앱
 
-To learn more about developing your project with Expo, look at the following resources:
+### 기술 스택
+- **React Native** + **Expo Router** (TypeScript)
+- **Firebase** (Auth, Firestore, Storage)
+- **OpenAI API** (GPT-4o-mini) — AI 루틴 생성
+- **ExerciseDB API** — 운동 GIF/이미지
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### 주요 기능
+- AI 개인 맞춤 운동 루틴 생성
+- 운동 세션 기록 (세트/무게/횟수)
+- 운동 기록 캘린더 & 진행 분석 차트
+- 소셜 커뮤니티 (게시글, 댓글, 좋아요, 팔로우)
+- 실시간 알림 시스템
+- 운동 라이브러리 (ExerciseDB 연동)
 
-## Join the community
+### 실행
+```bash
+cd mobile
+npm install
+npm run ios     # iOS
+npm run android # Android
+```
 
-Join our community of developers creating universal apps.
+## Web Admin
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+FitAI 서비스 관리를 위한 어드민 대시보드
+
+### 기술 스택
+- **Next.js 16** (App Router, TypeScript)
+- **Tailwind CSS**
+
+### 실행
+```bash
+cd web
+npm install
+npm run dev
+```
