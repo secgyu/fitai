@@ -53,7 +53,7 @@ export default function SearchScreen() {
     : allPosts;
 
   const renderItem = ({ item }: { item: Post }) => {
-    const date = item.createdAt?.toDate?.() ?? new Date();
+    const date = item.createdAt instanceof Date ? item.createdAt : (item.createdAt?.toDate?.() ?? new Date());
     return (
       <TouchableOpacity
         style={styles.resultCard}

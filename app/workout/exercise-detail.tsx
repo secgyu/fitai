@@ -112,7 +112,7 @@ export default function ExerciseDetailScreen() {
         <View style={styles.gifContainer}>
           <Image
             source={{ uri: getExerciseImageUrl(exercise.id) }}
-            style={[styles.gif, { mixBlendMode: "multiply" } as any]}
+            style={[styles.gif, { mixBlendMode: "multiply" } as never]}
             resizeMode="contain"
           />
           <View style={styles.gifOverlay}>

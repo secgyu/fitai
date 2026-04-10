@@ -69,7 +69,9 @@ export default function RecordScreen() {
         days.add(startedAt.getDate());
         const dur = data.durationMin ?? (data.duration ? Math.round(data.duration / 60) : 0);
         const exercises = data.exercises ?? data.exerciseLogs ?? [];
-        const totalSets = data.totalSets ?? exercises.reduce((s: number, ex: any) => s + (ex.sets?.length || 0), 0);
+        const totalSets =
+          data.totalSets ??
+          exercises.reduce((s: number, ex: { sets?: { length: number }[] }) => s + (ex.sets?.length || 0), 0);
         records.push({
           id: docSnap.id,
           routineName: data.routineName ?? data.title ?? "Workout",

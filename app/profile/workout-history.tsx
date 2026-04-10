@@ -19,8 +19,13 @@ interface Session {
   totalVolume?: number;
   totalSets?: number;
   mood?: number | string;
-  date?: any;
-  createdAt?: any;
+  date?: { toDate?: () => Date };
+  createdAt?: { toDate?: () => Date };
+}
+
+function sessionFieldToMillis(v: Session["date"]): number {
+  if (!v) return 0;
+  return (v as { toMillis?: () => number }).toMillis?.() ?? 0;
 }
 
 const MOOD_ICONS: Record<string | number, string> = {
@@ -56,8 +61,8 @@ export default function WorkoutHistoryScreen() {
         const data = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as Session)
           .sort((a, b) => {
-            const dateA = a.date?.toMillis?.() || a.createdAt?.toMillis?.() || 0;
-            const dateB = b.date?.toMillis?.() || b.createdAt?.toMillis?.() || 0;
+            const dateA = sessionFieldToMillis(a.date) || sessionFieldToMillis(a.createdAt);
+            const dateB = sessionFieldToMillis(b.date) || sessionFieldToMillis(b.createdAt);
             return dateB - dateA;
           });
         setSessions(data);
@@ -80,7 +85,7 @@ export default function WorkoutHistoryScreen() {
       >
         <View style={styles.sessionLeft}>
           <View style={styles.moodIcon}>
-            <Ionicons name={moodIcon as any} size={18} color={Colors.primary} />
+            <Ionicons name={moodIcon as keyof typeof Ionicons.glyphMap} size={18} color={Colors.primary} />
           </View>
           <View style={styles.sessionInfo}>
             <Text style={styles.sessionTitle}>{item.routineName || item.title || "Workout"}</Text>

@@ -35,8 +35,8 @@ export default function LoginScreen() {
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
       router.replace("/(tabs)");
-    } catch (error: any) {
-      const code = error?.code;
+    } catch (error: unknown) {
+      const code = (error as { code?: string }).code;
       if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
         showAlert("Login Failed", "Invalid email or password. Please try again.");
       } else if (code === "auth/too-many-requests") {

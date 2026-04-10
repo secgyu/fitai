@@ -17,7 +17,17 @@ interface NotifItem {
   body?: string;
   relatedId?: string;
   read: boolean;
-  createdAt: any;
+  createdAt: { toDate?: () => Date } | Date;
+}
+
+function notifCreatedAtToDate(c: NotifItem["createdAt"]): Date {
+  if (c instanceof Date) return c;
+  return c.toDate?.() ?? new Date();
+}
+
+function notifCreatedAtToMillis(c: NotifItem["createdAt"]): number {
+  if (c instanceof Date) return c.getTime();
+  return (c as { toMillis?: () => number }).toMillis?.() ?? 0;
 }
 
 function timeAgo(date: Date): string {
@@ -40,7 +50,7 @@ function groupByDate(items: NotifItem[]): { section: string; data: NotifItem[] }
 
   const groups: Record<string, NotifItem[]> = {};
   for (const item of items) {
-    const d = item.createdAt?.toDate?.() ?? new Date();
+    const d = notifCreatedAtToDate(item.createdAt);
     let label: string;
     if (d >= today) label = "TODAY";
     else if (d >= yesterday) label = "YESTERDAY";
@@ -71,7 +81,7 @@ export default function NotificationsScreen() {
       (snap) => {
         const items = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as NotifItem)
-          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          .sort((a, b) => notifCreatedAtToMillis(b.createdAt) - notifCreatedAtToMillis(a.createdAt));
         setNotifications(items);
         setLoading(false);
         setRefreshing(false);
@@ -150,7 +160,7 @@ export default function NotificationsScreen() {
             style={[styles.notifIconCircle, (item.type === "comment" || item.type === "follow") && styles.notifAvatar]}
           >
             <Ionicons
-              name={(item.icon || "notifications") as any}
+              name={(item.icon || "notifications") as keyof typeof Ionicons.glyphMap}
               size={18}
               color={item.type === "comment" || item.type === "follow" ? Colors.textMuted : Colors.primary}
             />
@@ -163,7 +173,7 @@ export default function NotificationsScreen() {
           </Text>
           {item.body ? <Text style={styles.notifBody}>{item.body}</Text> : null}
         </View>
-        <Text style={styles.notifTime}>{timeAgo(item.createdAt?.toDate?.() ?? new Date())}</Text>
+        <Text style={styles.notifTime}>{timeAgo(notifCreatedAtToDate(item.createdAt))}</Text>
       </TouchableOpacity>
     );
   };

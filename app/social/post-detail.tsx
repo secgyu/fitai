@@ -197,7 +197,7 @@ export default function PostDetailScreen() {
 
   const liked = post.likes?.includes(uid || "");
   const bookmarked = post.bookmarks?.includes(uid || "");
-  const createdDate = post.createdAt?.toDate?.() ?? new Date();
+  const createdDate = post.createdAt instanceof Date ? post.createdAt : (post.createdAt?.toDate?.() ?? new Date());
 
   const topLevelComments = comments.filter((c) => !c.parentId);
   const replies = comments.filter((c) => c.parentId);

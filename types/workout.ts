@@ -70,7 +70,7 @@ export interface Post {
   likes: string[];
   commentCount: number;
   bookmarks: string[];
-  createdAt: any;
+  createdAt: { toDate?: () => Date; toMillis?: () => number } | Date;
 }
 
 export interface PostComment {
@@ -81,5 +81,5 @@ export interface PostComment {
   text: string;
   likes: string[];
   parentId?: string | null;
-  createdAt: any;
+  createdAt: { toDate?: () => Date; toMillis?: () => number } | Date;
 }

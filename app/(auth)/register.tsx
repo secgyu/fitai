@@ -90,8 +90,8 @@ export default function RegisterScreen() {
       });
 
       router.replace("/(onboarding)/goal");
-    } catch (error: any) {
-      const code = error?.code;
+    } catch (error: unknown) {
+      const code = (error as { code?: string }).code;
       if (code === "auth/email-already-in-use") {
         showAlert("Account Exists", "An account with this email already exists.");
       } else if (code === "auth/weak-password") {

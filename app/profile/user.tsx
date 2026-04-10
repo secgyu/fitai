@@ -64,7 +64,11 @@ export default function UserProfileScreen() {
       setPosts(
         postsSnap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as Post)
-          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)),
+          .sort((a, b) => {
+            const bTime = b.createdAt instanceof Date ? b.createdAt.getTime() : (b.createdAt?.toMillis?.() ?? 0);
+            const aTime = a.createdAt instanceof Date ? a.createdAt.getTime() : (a.createdAt?.toMillis?.() ?? 0);
+            return bTime - aTime;
+          }),
       );
     })();
   }, [userId, myUid]);

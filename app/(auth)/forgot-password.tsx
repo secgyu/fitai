@@ -34,8 +34,8 @@ export default function ForgotPasswordScreen() {
     try {
       await sendPasswordResetEmail(auth, email.trim());
       setSent(true);
-    } catch (err: any) {
-      const code = err?.code;
+    } catch (err: unknown) {
+      const code = (err as { code?: string }).code;
       if (code === "auth/user-not-found") {
         showAlert("Not Found", "No account found with this email.");
       } else {

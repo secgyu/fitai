@@ -59,7 +59,13 @@ export default function ProfileScreen() {
         const postsSnap = await getDocs(postsQ);
         const userPosts = postsSnap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as Post)
-          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          .sort((a, b) => {
+            const bTime =
+              "toMillis" in b.createdAt ? (b.createdAt.toMillis?.() ?? 0) : ((b.createdAt as Date).getTime?.() ?? 0);
+            const aTime =
+              "toMillis" in a.createdAt ? (a.createdAt.toMillis?.() ?? 0) : ((a.createdAt as Date).getTime?.() ?? 0);
+            return bTime - aTime;
+          });
         setMyPosts(userPosts);
       })();
     }, []),
@@ -154,7 +160,7 @@ export default function ProfileScreen() {
             {achievements.map((a, i) => (
               <View key={i} style={styles.achievementCard}>
                 <View style={styles.achievementIcon}>
-                  <Ionicons name={a.icon as any} size={16} color={Colors.primary} />
+                  <Ionicons name={a.icon as keyof typeof Ionicons.glyphMap} size={16} color={Colors.primary} />
                 </View>
                 <Text style={styles.achievementLabel}>{a.label}</Text>
               </View>

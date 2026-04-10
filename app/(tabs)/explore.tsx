@@ -114,7 +114,7 @@ export default function ExploreScreen() {
         <View style={styles.imageWrapper}>
           <Image
             source={{ uri: getExerciseImageUrl(item.id) }}
-            style={[styles.exerciseImage, { mixBlendMode: "multiply" } as any]}
+            style={[styles.exerciseImage, { mixBlendMode: "multiply" } as never]}
             resizeMode="contain"
           />
         </View>

@@ -82,7 +82,7 @@ export default function WorkoutDetailScreen() {
             {session.mood && (
               <View style={styles.moodBadge}>
                 <Ionicons
-                  name={(MOOD_ICON_MAP[session.mood] ?? "happy-outline") as any}
+                  name={(MOOD_ICON_MAP[session.mood] ?? "happy-outline") as keyof typeof Ionicons.glyphMap}
                   size={20}
                   color={Colors.primary}
                 />
