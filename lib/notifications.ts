@@ -37,7 +37,5 @@ export async function createNotification(params: CreateNotificationParams) {
       read: false,
       createdAt: serverTimestamp(),
     });
-  } catch (err) {
-    console.error("Failed to create notification:", err);
-  }
+  } catch {}
 }

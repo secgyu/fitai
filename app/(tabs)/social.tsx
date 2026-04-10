@@ -55,8 +55,7 @@ export default function SocialScreen() {
       const snap = await getDocs(q);
       const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post);
       setPosts(data);
-    } catch (err) {
-      console.error("Failed to load posts:", err);
+    } catch {
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -102,9 +101,7 @@ export default function SocialScreen() {
           relatedId: postId,
         });
       }
-    } catch (err) {
-      console.error("Failed to toggle like:", err);
-    }
+    } catch {}
   };
 
   const toggleBookmark = async (postId: string) => {
@@ -123,9 +120,7 @@ export default function SocialScreen() {
 
     try {
       await updateDoc(postRef, { bookmarks: isBookmarked ? arrayRemove(uid) : arrayUnion(uid) });
-    } catch (err) {
-      console.error("Failed to toggle bookmark:", err);
-    }
+    } catch {}
   };
 
   const handleReport = (post: Post) => {
@@ -148,9 +143,7 @@ export default function SocialScreen() {
         createdAt: new Date(),
       });
       showAlert("Reported", "Thank you. We'll review this post.");
-    } catch (err) {
-      console.error("Failed to report:", err);
-    }
+    } catch {}
   };
 
   const showPostMenu = (post: Post) => {

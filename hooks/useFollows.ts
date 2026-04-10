@@ -12,9 +12,7 @@ export function useFollows(uid?: string) {
       const q = query(collection(db, "follows"), where("followerId", "==", uid));
       const snap = await getDocs(q);
       setFollowingIds(new Set(snap.docs.map((d) => d.data().followingId)));
-    } catch (err) {
-      console.error("Failed to load following:", err);
-    }
+    } catch {}
   }, [uid]);
 
   const toggleFollow = useCallback(
@@ -54,9 +52,7 @@ export function useFollows(uid?: string) {
             relatedId: uid,
           });
         }
-      } catch (err) {
-        console.error("Failed to toggle follow:", err);
-      }
+      } catch {}
     },
     [uid, followingIds],
   );

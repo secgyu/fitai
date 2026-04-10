@@ -1,6 +1,8 @@
 import { useAlert } from "@/components/CustomAlert";
 import ScreenHeader from "@/components/ScreenHeader";
 import ScreenLoader from "@/components/ScreenLoader";
+import CommentCard from "@/components/social/CommentCard";
+import PostContent from "@/components/social/PostContent";
 import UserAvatar from "@/components/UserAvatar";
 import { Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
@@ -35,8 +37,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import CommentCard from "@/components/social/CommentCard";
-import PostContent from "@/components/social/PostContent";
 
 export default function PostDetailScreen() {
   const router = useRouter();
@@ -65,8 +65,7 @@ export default function PostDetailScreen() {
         const commentsQ = query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc"));
         const commentsSnap = await getDocs(commentsQ);
         setComments(commentsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as PostComment));
-      } catch (err) {
-        console.error("Failed to load post:", err);
+      } catch {
       } finally {
         setLoading(false);
       }
@@ -93,9 +92,7 @@ export default function PostDetailScreen() {
           relatedId: post.id,
         });
       }
-    } catch (err) {
-      console.error(err);
-    }
+    } catch {}
   };
 
   const toggleBookmark = async () => {
@@ -111,9 +108,7 @@ export default function PostDetailScreen() {
     );
     try {
       await updateDoc(doc(db, "posts", post.id), { bookmarks: isBookmarked ? arrayRemove(uid) : arrayUnion(uid) });
-    } catch (err) {
-      console.error(err);
-    }
+    } catch {}
   };
 
   const toggleCommentLike = async (comment: PostComment) => {
@@ -130,9 +125,7 @@ export default function PostDetailScreen() {
       await updateDoc(doc(db, "posts", postId, "comments", comment.id), {
         likes: isLiked ? arrayRemove(uid) : arrayUnion(uid),
       });
-    } catch (err) {
-      console.error(err);
-    }
+    } catch {}
   };
 
   const handleAddComment = async () => {
@@ -170,9 +163,7 @@ export default function PostDetailScreen() {
           relatedId: postId,
         });
       }
-    } catch (err) {
-      console.error("Failed to add comment:", err);
-    }
+    } catch {}
 
     setCommentText("");
     setReplyTarget(null);

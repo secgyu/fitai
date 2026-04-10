@@ -61,8 +61,7 @@ export default function WorkoutHistoryScreen() {
             return dateB - dateA;
           });
         setSessions(data);
-      } catch (err) {
-        console.error(err);
+      } catch {
       } finally {
         setLoading(false);
       }

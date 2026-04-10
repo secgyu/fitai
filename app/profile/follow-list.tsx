@@ -64,8 +64,7 @@ export default function FollowListScreen() {
 
         setFollowers(await fetchUsers(followerIds));
         setFollowing(await fetchUsers(followingIds));
-      } catch (err) {
-        console.error(err);
+      } catch {
       } finally {
         setLoading(false);
       }

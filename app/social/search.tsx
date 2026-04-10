@@ -32,8 +32,7 @@ export default function SearchScreen() {
         const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
         const snap = await getDocs(q);
         setAllPosts(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post));
-      } catch (err) {
-        console.error(err);
+      } catch {
       } finally {
         setLoading(false);
       }

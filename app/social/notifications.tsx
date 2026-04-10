@@ -76,8 +76,7 @@ export default function NotificationsScreen() {
         setLoading(false);
         setRefreshing(false);
       },
-      (err) => {
-        console.error("Failed to load notifications:", err);
+      () => {
         setLoading(false);
       },
     );
@@ -103,9 +102,7 @@ export default function NotificationsScreen() {
     }
     try {
       await batch.commit();
-    } catch (err) {
-      console.error(err);
-    }
+    } catch {}
   };
 
   const handlePress = async (item: NotifItem) => {
@@ -113,9 +110,7 @@ export default function NotificationsScreen() {
       setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
       try {
         await updateDoc(doc(db, "notifications", item.id), { read: true });
-      } catch (err) {
-        console.error(err);
-      }
+      } catch {}
     }
 
     switch (item.type) {
