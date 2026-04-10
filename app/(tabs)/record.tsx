@@ -37,6 +37,7 @@ export default function RecordScreen() {
   const [viewMonth, setViewMonth] = useState(now.getMonth());
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [workoutDays, setWorkoutDays] = useState<Set<number>>(new Set());
+  const [streak, setStreak] = useState(0);
 
   const monthName = new Date(viewYear, viewMonth).toLocaleDateString("en-US", {
     month: "long",
@@ -56,20 +57,27 @@ export default function RecordScreen() {
     const records: SessionRecord[] = [];
     const days = new Set<number>();
 
+    const allDates: string[] = [];
+
     snap.forEach((docSnap) => {
       const data = docSnap.data();
-      const startedAt: Date = data.startedAt?.toDate?.() ?? new Date();
+      const startedAt: Date = (data.startedAt ?? data.date)?.toDate?.() ?? new Date();
+      const dateStr = `${startedAt.getFullYear()}-${startedAt.getMonth()}-${startedAt.getDate()}`;
+      allDates.push(dateStr);
 
       if (startedAt >= startOfMonth && startedAt <= endOfMonth) {
         days.add(startedAt.getDate());
+        const dur = data.durationMin ?? (data.duration ? Math.round(data.duration / 60) : 0);
+        const exercises = data.exercises ?? data.exerciseLogs ?? [];
+        const totalSets = data.totalSets ?? exercises.reduce((s: number, ex: any) => s + (ex.sets?.length || 0), 0);
         records.push({
           id: docSnap.id,
-          routineName: data.routineName ?? "Workout",
+          routineName: data.routineName ?? data.title ?? "Workout",
           startedAt,
-          durationMin: data.durationMin ?? 0,
+          durationMin: dur,
           totalVolume: data.totalVolume ?? 0,
-          totalSets: data.totalSets ?? 0,
-          estimatedCalories: data.estimatedCalories ?? 0,
+          totalSets,
+          estimatedCalories: data.estimatedCalories ?? Math.round(dur * 5),
           mood: data.mood,
         });
       }
@@ -78,6 +86,24 @@ export default function RecordScreen() {
     records.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
     setSessions(records);
     setWorkoutDays(days);
+
+    const uniqueDates = [...new Set(allDates)].sort().reverse();
+    const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    let s = 0;
+    let checkDate = new Date(now);
+    if (!uniqueDates.includes(todayKey)) {
+      checkDate.setDate(checkDate.getDate() - 1);
+    }
+    for (let i = 0; i < 365; i++) {
+      const key = `${checkDate.getFullYear()}-${checkDate.getMonth()}-${checkDate.getDate()}`;
+      if (uniqueDates.includes(key)) {
+        s++;
+        checkDate.setDate(checkDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    setStreak(s);
   }, [viewYear, viewMonth]);
 
   useEffect(() => {
@@ -99,7 +125,6 @@ export default function RecordScreen() {
   for (let i = 0; i < firstDay; i++) calendarCells.push(null);
   for (let d = 1; d <= totalDays; d++) calendarCells.push(d);
 
-  const streak = workoutDays.size;
   const totalCalories = sessions.reduce((s, r) => s + r.estimatedCalories, 0);
 
   return (

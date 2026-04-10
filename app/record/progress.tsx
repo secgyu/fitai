@@ -2,9 +2,18 @@ import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/the
 import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { addDoc, collection, getDocs, query, serverTimestamp, where } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Line, Path, Rect, Circle as SvgCircle } from "react-native-svg";
 
@@ -38,6 +47,8 @@ export default function ProgressScreen() {
   const [sessions, setSessions] = useState<SessionData[]>([]);
   const [loading, setLoading] = useState(true);
   const [bodyWeights, setBodyWeights] = useState<{ date: Date; weight: number }[]>([]);
+  const [showWeightModal, setShowWeightModal] = useState(false);
+  const [weightInput, setWeightInput] = useState("");
 
   const loadData = useCallback(async () => {
     const user = auth.currentUser;
@@ -83,6 +94,20 @@ export default function ProgressScreen() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleAddWeight = async () => {
+    const val = parseFloat(weightInput);
+    if (isNaN(val) || val <= 0) return;
+    const user = auth.currentUser;
+    if (!user) return;
+    await addDoc(collection(db, "users", user.uid, "bodyRecords"), {
+      weight: val,
+      recordedAt: serverTimestamp(),
+    });
+    setShowWeightModal(false);
+    setWeightInput("");
+    loadData();
+  };
 
   const volumeDistribution = useMemo(() => {
     const map: Record<string, number> = {};
@@ -186,6 +211,10 @@ export default function ProgressScreen() {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Text style={styles.cardLabel}>BODY WEIGHT</Text>
+            <TouchableOpacity style={styles.addWeightBtn} onPress={() => setShowWeightModal(true)}>
+              <Ionicons name="add" size={16} color={Colors.primary} />
+              <Text style={styles.addWeightText}>Log</Text>
+            </TouchableOpacity>
             {bodyWeights.length >= 2 && (
               <View style={styles.changeBadge}>
                 <Ionicons
@@ -269,6 +298,37 @@ export default function ProgressScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal visible={showWeightModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Log Body Weight</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="e.g. 72.5"
+              placeholderTextColor={Colors.textMuted}
+              keyboardType="numeric"
+              value={weightInput}
+              onChangeText={setWeightInput}
+              autoFocus
+            />
+            <View style={styles.modalBtns}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => {
+                  setShowWeightModal(false);
+                  setWeightInput("");
+                }}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleAddWeight}>
+                <Text style={styles.modalSaveText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -468,4 +528,60 @@ const styles = StyleSheet.create({
   },
   aiTitle: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.sm, color: Colors.primary },
   aiText: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textSecondary, lineHeight: 22 },
+
+  addWeightBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  addWeightText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.xs, color: Colors.primary },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: Spacing.xl,
+  },
+  modalCard: {
+    width: "100%",
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  modalTitle: {
+    fontFamily: Fonts.heading.semiBold,
+    fontSize: FontSizes.lg,
+    color: Colors.text,
+    marginBottom: Spacing.lg,
+    textAlign: "center",
+  },
+  modalInput: {
+    fontFamily: Fonts.heading.bold,
+    fontSize: FontSizes["2xl"],
+    color: Colors.text,
+    textAlign: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.primary,
+    paddingVertical: Spacing.md,
+    marginBottom: Spacing.xl,
+  },
+  modalBtns: { flexDirection: "row", gap: Spacing.md },
+  modalCancelBtn: {
+    flex: 1,
+    height: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  modalCancelText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.md, color: Colors.textSecondary },
+  modalSaveBtn: {
+    flex: 1,
+    height: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.primary,
+  },
+  modalSaveText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.md, color: Colors.background },
 });

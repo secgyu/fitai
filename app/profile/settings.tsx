@@ -2,8 +2,10 @@ import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
 import {
+  getNotifications,
   getRestTimerSound,
   getWeightUnit,
+  setNotifications as saveNotifications,
   setRestTimerSound as saveRestTimerSound,
   setWeightUnit as saveWeightUnit,
   WeightUnit,
@@ -45,8 +47,16 @@ export default function SettingsScreen() {
 
       const soundEnabled = await getRestTimerSound();
       setRestTimerSound(soundEnabled);
+
+      const notifEnabled = await getNotifications();
+      setNotifications(notifEnabled);
     })();
   }, [user]);
+
+  const handleToggleNotifications = async (val: boolean) => {
+    setNotifications(val);
+    await saveNotifications(val);
+  };
 
   const handleToggleWeightUnit = async () => {
     const next: WeightUnit = weightUnit === "KG" ? "LB" : "KG";
@@ -149,7 +159,7 @@ export default function SettingsScreen() {
             </View>
             <Switch
               value={notifications}
-              onValueChange={setNotifications}
+              onValueChange={handleToggleNotifications}
               trackColor={{ false: Colors.border, true: Colors.primary }}
               thumbColor={Colors.white}
             />
@@ -199,10 +209,10 @@ export default function SettingsScreen() {
               </View>
               <View>
                 <Text style={styles.settingsText}>Google Fit</Text>
-                <Text style={styles.connectedText}>Connected</Text>
+                <Text style={[styles.connectedText, { color: Colors.textMuted }]}>Coming Soon</Text>
               </View>
             </View>
-            <Ionicons name="checkmark-circle" size={24} color={Colors.primary} />
+            <Ionicons name="time-outline" size={22} color={Colors.textMuted} />
           </View>
           <View style={styles.divider} />
 

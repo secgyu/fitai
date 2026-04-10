@@ -25,6 +25,7 @@ import {
   FlatList,
   Image,
   RefreshControl,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -196,9 +197,34 @@ export default function SocialScreen() {
     }
   };
 
+  const handleReport = (post: Post) => {
+    showAlert("Report Post", "Why are you reporting this post?", [
+      { text: "Spam", onPress: () => submitReport(post, "spam") },
+      { text: "Harassment", onPress: () => submitReport(post, "harassment") },
+      { text: "Inappropriate", onPress: () => submitReport(post, "inappropriate") },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
+
+  const submitReport = async (post: Post, reason: string) => {
+    if (!uid) return;
+    try {
+      await addDoc(collection(db, "reports"), {
+        postId: post.id,
+        reporterId: uid,
+        authorId: post.authorId,
+        reason,
+        createdAt: new Date(),
+      });
+      showAlert("Reported", "Thank you. We'll review this post.");
+    } catch (err) {
+      console.error("Failed to report:", err);
+    }
+  };
+
   const showPostMenu = (post: Post) => {
     showAlert(post.authorUsername, undefined, [
-      { text: "Report", style: "destructive" },
+      { text: "Report", style: "destructive", onPress: () => handleReport(post) },
       { text: "Copy Link", onPress: () => Share.share({ message: `${post.authorName}: ${post.caption}` }) },
       { text: "Cancel", style: "cancel" },
     ]);
@@ -400,7 +426,54 @@ export default function SocialScreen() {
         ))}
       </View>
 
-      {loading ? (
+      {activeTab === "challenges" ? (
+        <ScrollView contentContainerStyle={styles.challengesContainer} showsVerticalScrollIndicator={false}>
+          <View style={styles.challengesHeader}>
+            <Ionicons name="trophy-outline" size={48} color={Colors.primary} />
+            <Text style={styles.challengesTitle}>Fitness Challenges</Text>
+            <Text style={styles.challengesSubtitle}>Compete with friends and earn badges!</Text>
+          </View>
+          {[
+            { icon: "flame", title: "7-Day Streak", desc: "Work out 7 days in a row", progress: "3 / 7 days", pct: 43 },
+            {
+              icon: "barbell",
+              title: "Volume King",
+              desc: "Lift 10,000 kg total this week",
+              progress: "6,240 / 10,000 kg",
+              pct: 62,
+            },
+            {
+              icon: "people",
+              title: "Social Butterfly",
+              desc: "Get 5 followers this month",
+              progress: "2 / 5 followers",
+              pct: 40,
+            },
+            {
+              icon: "calendar",
+              title: "Monthly Warrior",
+              desc: "Complete 20 workouts this month",
+              progress: "8 / 20 sessions",
+              pct: 40,
+            },
+          ].map((c, i) => (
+            <View key={i} style={styles.challengeCard}>
+              <View style={styles.challengeIcon}>
+                <Ionicons name={c.icon as any} size={22} color={Colors.primary} />
+              </View>
+              <View style={styles.challengeInfo}>
+                <Text style={styles.challengeName}>{c.title}</Text>
+                <Text style={styles.challengeDesc}>{c.desc}</Text>
+                <View style={styles.progressBar}>
+                  <View style={[styles.progressFill, { width: `${c.pct}%` }]} />
+                </View>
+                <Text style={styles.challengeProgress}>{c.progress}</Text>
+              </View>
+            </View>
+          ))}
+          <Text style={styles.comingSoonBadge}>More challenges coming soon!</Text>
+        </ScrollView>
+      ) : loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
@@ -492,6 +565,47 @@ const styles = StyleSheet.create({
   tabChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   tabText: { fontFamily: Fonts.body.semiBold, fontSize: FontSizes.sm, color: Colors.textSecondary },
   tabTextActive: { color: Colors.background },
+
+  challengesContainer: { paddingHorizontal: Spacing.xl, paddingBottom: 120 },
+  challengesHeader: { alignItems: "center", paddingVertical: Spacing.xl, gap: Spacing.sm },
+  challengesTitle: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.text },
+  challengesSubtitle: { fontFamily: Fonts.body.regular, fontSize: FontSizes.sm, color: Colors.textMuted },
+  challengeCard: {
+    flexDirection: "row",
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    gap: Spacing.md,
+  },
+  challengeIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: `${Colors.primary}15`,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  challengeInfo: { flex: 1 },
+  challengeName: { fontFamily: Fonts.heading.semiBold, fontSize: FontSizes.md, color: Colors.text, marginBottom: 2 },
+  challengeDesc: {
+    fontFamily: Fonts.body.regular,
+    fontSize: FontSizes.xs,
+    color: Colors.textMuted,
+    marginBottom: Spacing.sm,
+  },
+  progressBar: { height: 6, backgroundColor: Colors.border, borderRadius: 3, marginBottom: 4 },
+  progressFill: { height: 6, backgroundColor: Colors.primary, borderRadius: 3 },
+  challengeProgress: { fontFamily: Fonts.body.medium, fontSize: FontSizes.xs, color: Colors.textSecondary },
+  comingSoonBadge: {
+    fontFamily: Fonts.body.semiBold,
+    fontSize: FontSizes.sm,
+    color: Colors.textMuted,
+    textAlign: "center",
+    marginTop: Spacing.lg,
+  },
 
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   scrollContent: { paddingHorizontal: Spacing.xl, paddingBottom: 100 },

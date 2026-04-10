@@ -4,8 +4,8 @@ import { auth, db } from "@/lib/firebase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface RoutineExercise {
@@ -14,6 +14,7 @@ interface RoutineExercise {
   sets: number;
   reps: number;
   weight: number;
+  gifUrl?: string;
 }
 
 const GOALS = ["Strength", "Hypertrophy", "Endurance", "Fat Loss"] as const;
@@ -40,12 +41,46 @@ export default function CreateRoutineScreen() {
     setExercises(exercises.filter((e) => e.id !== id));
   };
 
+  const moveExercise = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= exercises.length) return;
+    const next = [...exercises];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setExercises(next);
+  };
+
   const updateExercise = (id: string, field: keyof RoutineExercise, value: string | number) => {
     setExercises(exercises.map((e) => (e.id === id ? { ...e, [field]: value } : e)));
   };
 
   const addSet = (id: string) => {
     setExercises(exercises.map((e) => (e.id === id ? { ...e, sets: e.sets + 1 } : e)));
+  };
+
+  useEffect(() => {
+    exercises.forEach((ex) => {
+      if (ex.name && !ex.gifUrl) fetchGif(ex.id, ex.name);
+    });
+  }, []);
+
+  const gifTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  const fetchGif = (id: string, name: string) => {
+    if (gifTimers.current[id]) clearTimeout(gifTimers.current[id]);
+    gifTimers.current[id] = setTimeout(async () => {
+      if (!name.trim()) return;
+      try {
+        const apiKey = process.env.EXPO_PUBLIC_RAPIDAPI_KEY;
+        const res = await fetch(
+          `https://exercisedb.p.rapidapi.com/exercises/name/${encodeURIComponent(name.toLowerCase())}?limit=1`,
+          { headers: { "x-rapidapi-key": apiKey || "", "x-rapidapi-host": "exercisedb.p.rapidapi.com" } },
+        );
+        const data = await res.json();
+        if (data?.[0]?.gifUrl) {
+          setExercises((prev) => prev.map((e) => (e.id === id ? { ...e, gifUrl: data[0].gifUrl } : e)));
+        }
+      } catch {}
+    }, 800);
   };
 
   const estimatedMinutes = exercises.reduce((sum, e) => sum + e.sets * 2.5, 0);
@@ -125,16 +160,36 @@ export default function CreateRoutineScreen() {
           <View key={ex.id} style={styles.exerciseCard}>
             <View style={styles.exerciseMain}>
               <View style={styles.dragHandle}>
-                <Ionicons name="reorder-three" size={20} color={Colors.textMuted} />
+                <TouchableOpacity onPress={() => moveExercise(idx, -1)} disabled={idx === 0} hitSlop={6}>
+                  <Ionicons name="chevron-up" size={16} color={idx === 0 ? Colors.border : Colors.textMuted} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => moveExercise(idx, 1)}
+                  disabled={idx === exercises.length - 1}
+                  hitSlop={6}
+                >
+                  <Ionicons
+                    name="chevron-down"
+                    size={16}
+                    color={idx === exercises.length - 1 ? Colors.border : Colors.textMuted}
+                  />
+                </TouchableOpacity>
               </View>
               <View style={styles.exerciseGifPlaceholder}>
-                <Ionicons name="barbell-outline" size={20} color={Colors.textMuted} />
+                {ex.gifUrl ? (
+                  <Image source={{ uri: ex.gifUrl }} style={styles.exerciseGif} />
+                ) : (
+                  <Ionicons name="barbell-outline" size={20} color={Colors.textMuted} />
+                )}
               </View>
               <View style={styles.exerciseInfo}>
                 <TextInput
                   style={styles.exerciseNameInput}
                   value={ex.name}
-                  onChangeText={(v) => updateExercise(ex.id, "name", v)}
+                  onChangeText={(v) => {
+                    updateExercise(ex.id, "name", v);
+                    fetchGif(ex.id, v);
+                  }}
                   placeholder="Exercise name"
                   placeholderTextColor={Colors.textMuted}
                 />
@@ -291,7 +346,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   exerciseMain: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  dragHandle: { paddingRight: 4 },
+  dragHandle: { paddingRight: 4, alignItems: "center", gap: 2 },
   exerciseGifPlaceholder: {
     width: 56,
     height: 56,
@@ -300,6 +355,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  exerciseGif: { width: 56, height: 56, borderRadius: BorderRadius.sm },
   exerciseInfo: { flex: 1 },
   exerciseNameInput: {
     fontFamily: Fonts.heading.bold,

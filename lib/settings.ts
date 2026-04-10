@@ -5,6 +5,7 @@ import { auth, db } from "./firebase";
 const KEYS = {
   weightUnit: "settings_weightUnit",
   restTimerSound: "settings_restTimerSound",
+  notifications: "settings_notifications",
 };
 
 export type WeightUnit = "KG" | "LB";
@@ -29,6 +30,15 @@ export async function getRestTimerSound(): Promise<boolean> {
 
 export async function setRestTimerSound(enabled: boolean): Promise<void> {
   await AsyncStorage.setItem(KEYS.restTimerSound, enabled ? "true" : "false");
+}
+
+export async function getNotifications(): Promise<boolean> {
+  const val = await AsyncStorage.getItem(KEYS.notifications);
+  return val !== "false";
+}
+
+export async function setNotifications(enabled: boolean): Promise<void> {
+  await AsyncStorage.setItem(KEYS.notifications, enabled ? "true" : "false");
 }
 
 export function kgToLb(kg: number): number {
