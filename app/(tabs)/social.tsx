@@ -32,8 +32,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ChallengesTab from "./_components/ChallengesTab";
-import PostCard from "./_components/PostCard";
+import ChallengesTab from "@/components/ChallengesTab";
+import PostCard from "@/components/PostCard";
 
 type FeedTab = "foryou" | "following" | "challenges";
 

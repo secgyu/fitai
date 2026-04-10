@@ -9,7 +9,7 @@ import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { styles } from "./indexStyles";
+import { styles } from "@/constants/homeStyles";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
