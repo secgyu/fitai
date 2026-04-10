@@ -1,6 +1,7 @@
 import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
+import { createNotification } from "@/lib/notifications";
 import { Post } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -87,6 +88,15 @@ export default function UserProfileScreen() {
       setIsFollowing(true);
       setFollowersCount((c) => c + 1);
       await addDoc(collection(db, "follows"), { followerId: myUid, followingId: userId, createdAt: new Date() });
+      const senderName = auth.currentUser?.displayName || "Someone";
+      createNotification({
+        recipientId: userId,
+        senderId: myUid,
+        senderName,
+        type: "follow",
+        title: `${senderName} started following you`,
+        relatedId: myUid,
+      });
     }
   };
 

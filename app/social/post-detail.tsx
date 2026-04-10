@@ -1,6 +1,7 @@
 import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
+import { createNotification } from "@/lib/notifications";
 import { Post, PostComment } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -84,6 +85,18 @@ export default function PostDetailScreen() {
     );
     try {
       await updateDoc(doc(db, "posts", post.id), { likes: isLiked ? arrayRemove(uid) : arrayUnion(uid) });
+      if (!isLiked && post.authorId !== uid) {
+        const senderName = auth.currentUser?.displayName || "Someone";
+        createNotification({
+          recipientId: post.authorId,
+          senderId: uid,
+          senderName,
+          type: "like",
+          title: `${senderName} liked your post`,
+          body: post.workoutTitle || post.caption?.substring(0, 50),
+          relatedId: post.id,
+        });
+      }
     } catch (err) {
       console.error(err);
     }
@@ -148,6 +161,19 @@ export default function PostDetailScreen() {
       setComments((prev) => [...prev, { ...newComment, id: docRef.id }]);
       await updateDoc(doc(db, "posts", postId), { commentCount: increment(1) });
       setPost((prev) => (prev ? { ...prev, commentCount: (prev.commentCount || 0) + 1 } : prev));
+
+      if (post && post.authorId !== uid) {
+        const senderName = user?.displayName || "Someone";
+        createNotification({
+          recipientId: post.authorId,
+          senderId: uid,
+          senderName,
+          type: "comment",
+          title: `${senderName} commented on your post`,
+          body: commentText.trim().substring(0, 60),
+          relatedId: postId,
+        });
+      }
     } catch (err) {
       console.error("Failed to add comment:", err);
     }

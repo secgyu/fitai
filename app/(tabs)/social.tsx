@@ -1,6 +1,7 @@
 import { useAlert } from "@/components/CustomAlert";
 import { BorderRadius, Colors, Fonts, FontSizes, Spacing } from "@/constants/theme";
 import { auth, db } from "@/lib/firebase";
+import { createNotification } from "@/lib/notifications";
 import { Post } from "@/types/workout";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -12,12 +13,13 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
   where,
 } from "firebase/firestore";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -50,6 +52,7 @@ export default function SocialScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
 
   const uid = auth.currentUser?.uid;
 
@@ -77,6 +80,15 @@ export default function SocialScreen() {
       setRefreshing(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!uid) return;
+    const q = query(collection(db, "notifications"), where("userId", "==", uid));
+    const unsubscribe = onSnapshot(q, (snap) => {
+      setUnreadNotifCount(snap.docs.filter((d) => d.data().read === false).length);
+    });
+    return () => unsubscribe();
+  }, [uid]);
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +129,15 @@ export default function SocialScreen() {
           followingId: targetUserId,
           createdAt: new Date(),
         });
+        const senderName = auth.currentUser?.displayName || "Someone";
+        createNotification({
+          recipientId: targetUserId,
+          senderId: uid,
+          senderName,
+          type: "follow",
+          title: `${senderName} started following you`,
+          relatedId: uid,
+        });
       }
     } catch (err) {
       console.error("Failed to toggle follow:", err);
@@ -137,6 +158,18 @@ export default function SocialScreen() {
 
     try {
       await updateDoc(postRef, { likes: isLiked ? arrayRemove(uid) : arrayUnion(uid) });
+      if (!isLiked && post && post.authorId !== uid) {
+        const senderName = auth.currentUser?.displayName || "Someone";
+        createNotification({
+          recipientId: post.authorId,
+          senderId: uid,
+          senderName,
+          type: "like",
+          title: `${senderName} liked your post`,
+          body: post.workoutTitle || post.caption?.substring(0, 50),
+          relatedId: postId,
+        });
+      }
     } catch (err) {
       console.error("Failed to toggle like:", err);
     }
@@ -338,8 +371,13 @@ export default function SocialScreen() {
           <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/create-routine")}>
             <Ionicons name="barbell-outline" size={22} color={Colors.text} />
           </TouchableOpacity>
-          <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/notifications")}>
+          <TouchableOpacity hitSlop={10} onPress={() => router.push("/social/notifications")} style={styles.notifBtn}>
             <Ionicons name="notifications-outline" size={22} color={Colors.text} />
+            {unreadNotifCount > 0 && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifBadgeText}>{unreadNotifCount > 9 ? "9+" : unreadNotifCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -427,7 +465,21 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
   headerTitle: { fontFamily: Fonts.heading.bold, fontSize: FontSizes.xl, color: Colors.text, fontStyle: "italic" },
-  headerRight: { flexDirection: "row", gap: Spacing.lg },
+  headerRight: { flexDirection: "row", gap: Spacing.lg, alignItems: "center" },
+  notifBtn: { position: "relative" },
+  notifBadge: {
+    position: "absolute",
+    top: -6,
+    right: -8,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: Colors.error,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 4,
+  },
+  notifBadgeText: { fontFamily: Fonts.body.bold, fontSize: 9, color: "#FFF" },
 
   tabRow: { flexDirection: "row", gap: Spacing.sm, paddingHorizontal: Spacing.xl, marginBottom: Spacing.md },
   tabChip: {
