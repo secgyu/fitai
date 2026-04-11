@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/firebase";
 import type { AppUser } from "@/lib/types";
+import { formatDate } from "@/lib/utils";
 import { collection, deleteDoc, doc, getDoc, getDocs, query, updateDoc, where } from "firebase/firestore";
 import { Activity, ArrowLeft, Calendar, Dumbbell, Loader2, ShieldBan, ShieldCheck, Target, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -22,7 +23,6 @@ export default function UserDetailPage() {
       try {
         const snap = await getDoc(doc(db, "users", id));
         if (snap.exists()) setUser(snap.data() as AppUser);
-
         const sessionsSnap = await getDocs(query(collection(db, "sessions"), where("userId", "==", id)));
         setSessionCount(sessionsSnap.size);
       } catch (err) {
@@ -33,18 +33,11 @@ export default function UserDetailPage() {
     })();
   }, [id]);
 
-  const formatDate = (ts: unknown) => {
-    if (!ts || typeof ts !== "object") return "—";
-    const date = (ts as { toDate: () => Date }).toDate();
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  };
-
   const handleToggleSuspend = async () => {
     if (!id || !user) return;
     const next = !user.suspended;
     const msg = next ? "이 유저를 정지하시겠습니까? 앱 접근이 제한됩니다." : "이 유저의 정지를 해제하시겠습니까?";
     if (!confirm(msg)) return;
-
     setActionLoading(true);
     try {
       await updateDoc(doc(db, "users", id), { suspended: next });
@@ -61,7 +54,6 @@ export default function UserDetailPage() {
     if (!id) return;
     if (!confirm("정말 이 유저를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
     if (!confirm("유저의 Firestore 데이터가 영구 삭제됩니다. 계속하시겠습니까?")) return;
-
     setActionLoading(true);
     try {
       await deleteDoc(doc(db, "users", id));
@@ -84,12 +76,7 @@ export default function UserDetailPage() {
   if (!user) {
     return (
       <div className="space-y-4">
-        <Link
-          href="/users"
-          className="inline-flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Users
-        </Link>
+        <BackLink />
         <p className="text-text-muted">유저를 찾을 수 없습니다.</p>
       </div>
     );
@@ -97,14 +84,38 @@ export default function UserDetailPage() {
 
   const isSuspended = !!user.suspended;
 
+  const statCards = [
+    { icon: Dumbbell, label: "Total Workouts", value: String(sessionCount) },
+    { icon: Target, label: "Goal", value: user.goal ?? "—" },
+    { icon: Calendar, label: "Joined", value: formatDate(user.createdAt) },
+    { icon: Activity, label: "Streak", value: `${user.currentStreak ?? 0} days` },
+  ];
+
+  const profileFields = [
+    { dt: "Email", dd: user.email ?? "—" },
+    { dt: "Fitness Level", dd: user.fitnessLevel ?? "—" },
+    { dt: "Environment", dd: user.env ?? "—" },
+    { dt: "Goal", dd: user.goal ?? "—" },
+    { dt: "Age", dd: user.age ? String(user.age) : "—" },
+    { dt: "Height", dd: user.height ? `${user.height} cm` : "—" },
+    { dt: "Weight", dd: user.weight ? `${user.weight} kg` : "—" },
+    { dt: "Equipment", dd: user.equipment?.length ? user.equipment.join(", ") : "—" },
+    { dt: "Followers", dd: String(user.followerCount ?? 0) },
+    { dt: "Following", dd: String(user.followingCount ?? 0) },
+  ];
+
+  const accountFields = [
+    { dt: "UID", dd: <span className="font-mono text-xs">{user.uid}</span> },
+    { dt: "Admin", dd: user.isAdmin ? "Yes" : "No" },
+    { dt: "Suspended", dd: isSuspended ? "Yes" : "No", danger: isSuspended },
+    { dt: "Current Streak", dd: `${user.currentStreak ?? 0} days` },
+    { dt: "Longest Streak", dd: `${user.longestStreak ?? 0} days` },
+    { dt: "Created At", dd: formatDate(user.createdAt) },
+  ];
+
   return (
     <div className="space-y-6">
-      <Link
-        href="/users"
-        className="inline-flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to Users
-      </Link>
+      <BackLink />
 
       {isSuspended && (
         <div className="flex items-center gap-2 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">
@@ -160,19 +171,13 @@ export default function UserDetailPage() {
             title={user.isAdmin ? "관리자는 삭제할 수 없습니다" : ""}
             className="flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white hover:bg-danger/80 disabled:opacity-40 transition-colors"
           >
-            <Trash2 className="h-4 w-4" />
-            Delete
+            <Trash2 className="h-4 w-4" /> Delete
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { icon: Dumbbell, label: "Total Workouts", value: String(sessionCount) },
-          { icon: Target, label: "Goal", value: user.goal ?? "—" },
-          { icon: Calendar, label: "Joined", value: formatDate(user.createdAt) },
-          { icon: Activity, label: "Streak", value: `${user.currentStreak ?? 0} days` },
-        ].map((item) => (
+        {statCards.map((item) => (
           <div key={item.label} className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center gap-2 text-text-muted">
               <item.icon className="h-4 w-4" />
@@ -184,61 +189,42 @@ export default function UserDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-border bg-surface p-6">
-          <h3 className="text-lg font-semibold">Profile Info</h3>
-          <dl className="mt-4 space-y-3 text-sm">
-            {[
-              { dt: "Email", dd: user.email ?? "—" },
-              { dt: "Fitness Level", dd: user.fitnessLevel ?? "—" },
-              { dt: "Environment", dd: user.env ?? "—" },
-              { dt: "Goal", dd: user.goal ?? "—" },
-              { dt: "Age", dd: user.age ? String(user.age) : "—" },
-              { dt: "Height", dd: user.height ? `${user.height} cm` : "—" },
-              { dt: "Weight", dd: user.weight ? `${user.weight} kg` : "—" },
-              { dt: "Equipment", dd: user.equipment?.length ? user.equipment.join(", ") : "—" },
-              { dt: "Followers", dd: String(user.followerCount ?? 0) },
-              { dt: "Following", dd: String(user.followingCount ?? 0) },
-            ].map((item) => (
-              <div key={item.dt} className="flex justify-between border-b border-border/50 pb-3">
-                <dt className="text-text-muted">{item.dt}</dt>
-                <dd className="font-medium text-text-primary">{item.dd}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div className="rounded-xl border border-border bg-surface p-6">
-          <h3 className="text-lg font-semibold">Account Details</h3>
-          <dl className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between border-b border-border/50 pb-3">
-              <dt className="text-text-muted">UID</dt>
-              <dd className="font-mono text-xs text-text-primary">{user.uid}</dd>
-            </div>
-            <div className="flex justify-between border-b border-border/50 pb-3">
-              <dt className="text-text-muted">Admin</dt>
-              <dd className="font-medium text-text-primary">{user.isAdmin ? "Yes" : "No"}</dd>
-            </div>
-            <div className="flex justify-between border-b border-border/50 pb-3">
-              <dt className="text-text-muted">Suspended</dt>
-              <dd className={`font-medium ${isSuspended ? "text-danger" : "text-text-primary"}`}>
-                {isSuspended ? "Yes" : "No"}
-              </dd>
-            </div>
-            <div className="flex justify-between border-b border-border/50 pb-3">
-              <dt className="text-text-muted">Current Streak</dt>
-              <dd className="font-medium text-text-primary">{user.currentStreak ?? 0} days</dd>
-            </div>
-            <div className="flex justify-between border-b border-border/50 pb-3">
-              <dt className="text-text-muted">Longest Streak</dt>
-              <dd className="font-medium text-text-primary">{user.longestStreak ?? 0} days</dd>
-            </div>
-            <div className="flex justify-between border-b border-border/50 pb-3">
-              <dt className="text-text-muted">Created At</dt>
-              <dd className="font-medium text-text-primary">{formatDate(user.createdAt)}</dd>
-            </div>
-          </dl>
-        </div>
+        <InfoCard title="Profile Info" fields={profileFields} />
+        <InfoCard title="Account Details" fields={accountFields} />
       </div>
+    </div>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link
+      href="/users"
+      className="inline-flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
+    >
+      <ArrowLeft className="h-4 w-4" /> Back to Users
+    </Link>
+  );
+}
+
+function InfoCard({
+  title,
+  fields,
+}: {
+  title: string;
+  fields: { dt: string; dd: React.ReactNode; danger?: boolean }[];
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-6">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <dl className="mt-4 space-y-3 text-sm">
+        {fields.map((f) => (
+          <div key={f.dt} className="flex justify-between border-b border-border/50 pb-3">
+            <dt className="text-text-muted">{f.dt}</dt>
+            <dd className={`font-medium ${f.danger ? "text-danger" : "text-text-primary"}`}>{f.dd}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

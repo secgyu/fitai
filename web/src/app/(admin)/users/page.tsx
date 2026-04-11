@@ -1,10 +1,13 @@
 "use client";
 
-import { db } from "@/lib/firebase";
+import Pagination from "@/components/ui/pagination";
+import TableSkeleton from "@/components/ui/table-skeleton";
+import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { AppUser } from "@/lib/types";
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { downloadCSV, formatDate } from "@/lib/utils";
 import { Download, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
 type UserWithId = AppUser & { id: string };
 
@@ -18,21 +21,11 @@ const levelColor: Record<string, string> = {
 const PAGE_SIZE = 10;
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<UserWithId[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: users, loading } = useFirestoreCollection<UserWithId>("users");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [levelFilter, setLevelFilter] = useState("all");
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(q, (snap) => {
-      setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as UserWithId));
-      setLoading(false);
-    });
-    return unsub;
-  }, []);
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
@@ -40,26 +33,17 @@ export default function UsersPage() {
         !searchQuery ||
         u.displayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         u.email?.toLowerCase().includes(searchQuery.toLowerCase());
-
       const matchesLevel = levelFilter === "all" || u.fitnessLevel?.toLowerCase() === levelFilter;
-
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "active" && !u.suspended) ||
         (statusFilter === "inactive" && u.suspended);
-
       return matchesSearch && matchesLevel && matchesStatus;
     });
   }, [users, searchQuery, levelFilter, statusFilter]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const formatDate = (ts: unknown) => {
-    if (!ts || typeof ts !== "object") return "—";
-    const date = (ts as { toDate: () => Date }).toDate();
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  };
 
   const exportCSV = () => {
     const rows = filtered.map((u) => ({
@@ -77,7 +61,6 @@ export default function UsersPage() {
       Suspended: u.suspended ? "Yes" : "No",
       Joined: formatDate(u.createdAt),
     }));
-
     const headers = Object.keys(rows[0] ?? {});
     const escape = (v: unknown) => {
       const s = String(v ?? "");
@@ -87,14 +70,7 @@ export default function UsersPage() {
       headers.join(","),
       ...rows.map((r) => headers.map((h) => escape(r[h as keyof typeof r])).join(",")),
     ].join("\n");
-
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `fitai-users-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCSV(`fitai-users-${new Date().toISOString().split("T")[0]}.csv`, csv);
   };
 
   return (
@@ -109,8 +85,7 @@ export default function UsersPage() {
           disabled={filtered.length === 0}
           className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover disabled:opacity-40 transition-colors"
         >
-          <Download className="h-4 w-4" />
-          Export CSV
+          <Download className="h-4 w-4" /> Export CSV
         </button>
       </div>
 
@@ -157,11 +132,7 @@ export default function UsersPage() {
 
       <div className="overflow-hidden rounded-xl border border-border bg-surface">
         {loading ? (
-          <div className="space-y-0">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-16 animate-pulse border-b border-border bg-surface-hover/30" />
-            ))}
-          </div>
+          <TableSkeleton />
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -223,12 +194,12 @@ export default function UsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                      <a
+                      <Link
                         href={`/users/${user.id}`}
                         className="rounded-lg border border-accent px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent-muted transition-colors"
                       >
                         View
-                      </a>
+                      </Link>
                     </td>
                   </tr>
                 ))
@@ -236,42 +207,15 @@ export default function UsersPage() {
             </tbody>
           </table>
         )}
-        {!loading && filtered.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between border-t border-border px-4 py-3">
-            <p className="text-sm text-text-muted">
-              Showing{" "}
-              <span className="text-text-primary">
-                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}
-              </span>{" "}
-              of <span className="text-text-primary">{filtered.length}</span> users
-            </p>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30"
-              >
-                ‹
-              </button>
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium ${p === page ? "bg-accent text-background" : "text-text-secondary hover:bg-surface-hover"}`}
-                >
-                  {p}
-                </button>
-              ))}
-              {totalPages > 5 && <span className="px-1 text-text-muted">…</span>}
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30"
-              >
-                ›
-              </button>
-            </div>
-          </div>
+        {!loading && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            label="users"
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>
