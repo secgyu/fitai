@@ -11,6 +11,7 @@ export interface AppUser {
   height: number | null;
   weight: number | null;
   isAdmin: boolean;
+  suspended?: boolean;
   currentStreak: number;
   longestStreak: number;
   lastWorkoutDate: string | null;

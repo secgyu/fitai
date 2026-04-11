@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { collection, getDocs, query, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Search, Download } from "lucide-react";
 import type { AppUser } from "@/lib/types";
+import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { Download, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 type UserWithId = AppUser & { id: string };
 
@@ -66,9 +66,7 @@ export default function UsersPage() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold">Users</h1>
-          <p className="mt-1 text-text-secondary">
-            {users.length.toLocaleString()} total registered users.
-          </p>
+          <p className="mt-1 text-text-secondary">{users.length.toLocaleString()} total registered users.</p>
         </div>
         <button className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover transition-colors">
           <Download className="h-4 w-4" />
@@ -83,13 +81,19 @@ export default function UsersPage() {
             type="text"
             placeholder="Search by name or email..."
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             className="h-10 w-full rounded-lg border border-border bg-surface pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
           />
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
           className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-secondary focus:border-accent focus:outline-none"
         >
           <option value="all">All Status</option>
@@ -98,7 +102,10 @@ export default function UsersPage() {
         </select>
         <select
           value={levelFilter}
-          onChange={(e) => { setLevelFilter(e.target.value); setPage(1); }}
+          onChange={(e) => {
+            setLevelFilter(e.target.value);
+            setPage(1);
+          }}
           className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-secondary focus:border-accent focus:outline-none"
         >
           <option value="all">All Level</option>
@@ -138,7 +145,10 @@ export default function UsersPage() {
                 </tr>
               ) : (
                 paged.map((user) => (
-                  <tr key={user.id} className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors">
+                  <tr
+                    key={user.id}
+                    className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors"
+                  >
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-hover text-xs font-medium text-text-primary">
@@ -149,7 +159,9 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-4">{user.email ?? "—"}</td>
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${levelColor[user.fitnessLevel?.toLowerCase() ?? ""] ?? "text-text-muted"}`}>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${levelColor[user.fitnessLevel?.toLowerCase() ?? ""] ?? "text-text-muted"}`}
+                      >
                         {user.fitnessLevel ?? "—"}
                       </span>
                     </td>
@@ -157,9 +169,18 @@ export default function UsersPage() {
                     <td className="px-4 py-4 font-medium text-accent">{user.totalWorkouts ?? 0}</td>
                     <td className="px-4 py-4">{formatDate(user.createdAt)}</td>
                     <td className="px-4 py-4">
-                      {user.isAdmin && (
-                        <span className="rounded-full bg-accent-muted px-2 py-0.5 text-xs font-medium text-accent">Admin</span>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {user.isAdmin && (
+                          <span className="rounded-full bg-accent-muted px-2 py-0.5 text-xs font-medium text-accent">
+                            Admin
+                          </span>
+                        )}
+                        {user.suspended && (
+                          <span className="rounded-full bg-danger/15 px-2 py-0.5 text-xs font-medium text-danger">
+                            Suspended
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-4">
                       <a
@@ -178,8 +199,11 @@ export default function UsersPage() {
         {!loading && filtered.length > PAGE_SIZE && (
           <div className="flex items-center justify-between border-t border-border px-4 py-3">
             <p className="text-sm text-text-muted">
-              Showing <span className="text-text-primary">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}</span> of{" "}
-              <span className="text-text-primary">{filtered.length}</span> users
+              Showing{" "}
+              <span className="text-text-primary">
+                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)}
+              </span>{" "}
+              of <span className="text-text-primary">{filtered.length}</span> users
             </p>
             <div className="flex items-center gap-1">
               <button
