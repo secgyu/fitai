@@ -1,10 +1,60 @@
 "use client";
 
-import { Eye, EyeOff, Zap } from "lucide-react";
-import { useState } from "react";
+import { auth, db } from "@/lib/firebase";
+import type { AppUser } from "@/lib/types";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { Eye, EyeOff, Loader2, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const snap = await getDoc(doc(db, "users", credential.user.uid));
+
+      if (!snap.exists()) {
+        setError("유저 정보를 찾을 수 없습니다.");
+        await auth.signOut();
+        setLoading(false);
+        return;
+      }
+
+      const profile = snap.data() as AppUser;
+      if (!profile.isAdmin) {
+        setError("관리자 권한이 없는 계정입니다.");
+        await auth.signOut();
+        setLoading(false);
+        return;
+      }
+
+      router.replace("/dashboard");
+    } catch (err: unknown) {
+      const code = (err as { code?: string }).code;
+      if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        setError("이메일 또는 비밀번호가 올바르지 않습니다.");
+      } else if (code === "auth/too-many-requests") {
+        setError("로그인 시도가 너무 많습니다. 잠시 후 다시 시도하세요.");
+      } else {
+        setError("로그인에 실패했습니다. 다시 시도해주세요.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -17,12 +67,17 @@ export default function LoginPage() {
           <p className="mt-1 text-sm text-text-muted">관리자 계정으로 로그인하세요</p>
         </div>
 
-        <form className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <div className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{error}</div>}
+
           <div>
             <label className="text-sm font-medium text-text-secondary">Email</label>
             <input
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@fitai.app"
+              required
               className="mt-1 h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
             />
           </div>
@@ -32,7 +87,10 @@ export default function LoginPage() {
             <div className="relative mt-1">
               <input
                 type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
+                required
                 className="h-11 w-full rounded-lg border border-border bg-surface px-3 pr-10 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
               />
               <button
@@ -47,19 +105,22 @@ export default function LoginPage() {
 
           <div className="flex items-center justify-between">
             <label className="flex items-center gap-2 text-sm text-text-secondary">
-              <input type="checkbox" className="rounded border-border accent-accent" />
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="rounded border-border accent-accent"
+              />
               로그인 유지
             </label>
-            <a href="#" className="text-sm text-accent hover:text-accent-hover">
-              비밀번호 찾기
-            </a>
           </div>
 
           <button
             type="submit"
-            className="h-11 w-full rounded-lg bg-accent text-sm font-semibold text-background hover:bg-accent-hover transition-colors"
+            disabled={loading}
+            className="flex h-11 w-full items-center justify-center rounded-lg bg-accent text-sm font-semibold text-background hover:bg-accent-hover disabled:opacity-50 transition-colors"
           >
-            Sign In
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign In"}
           </button>
         </form>
 

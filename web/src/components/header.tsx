@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/lib/auth-context";
 import { Bell } from "lucide-react";
 import { usePathname } from "next/navigation";
 
@@ -14,6 +15,7 @@ const pageTitles: Record<string, { title: string; subtitle?: string }> = {
 
 export default function Header() {
   const pathname = usePathname();
+  const { profile, signOut } = useAuth();
   const basePath = "/" + (pathname.split("/")[1] || "dashboard");
   const pageInfo = pageTitles[basePath] ?? { title: "FitAI Admin" };
 
@@ -32,12 +34,16 @@ export default function Header() {
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="text-sm font-medium text-text-primary">Admin</p>
+            <p className="text-sm font-medium text-text-primary">{profile?.displayName ?? "Admin"}</p>
             <p className="text-xs text-text-muted">Super Admin</p>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-hover text-sm font-medium text-text-secondary">
-            A
-          </div>
+          <button
+            onClick={signOut}
+            title="로그아웃"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-hover text-sm font-medium text-text-secondary hover:bg-border transition-colors"
+          >
+            {profile?.displayName?.charAt(0) ?? "A"}
+          </button>
         </div>
       </div>
     </header>
