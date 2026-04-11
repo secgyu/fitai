@@ -48,15 +48,3 @@ export interface SessionExercise {
   name: string;
   sets: { weight: number; reps: number }[];
 }
-
-export interface Exercise {
-  id: string;
-  name: string;
-  koreanName?: string;
-  bodyPart: string;
-  equipment: string;
-  gifUrl?: string;
-  target?: string;
-  secondaryMuscles?: string[];
-  instructions?: string[];
-}
