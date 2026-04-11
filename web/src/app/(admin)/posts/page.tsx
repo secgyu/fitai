@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { collection, getDocs, query, orderBy, deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Search, MoreVertical, Eye, MessageSquare, Heart, Trash2 } from "lucide-react";
 import type { Post } from "@/lib/types";
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query } from "firebase/firestore";
+import { Heart, MessageSquare, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 const PAGE_SIZE = 10;
 
@@ -15,17 +15,12 @@ export default function PostsPage() {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-        const snap = await getDocs(q);
-        setPosts(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post));
-      } catch (err) {
-        console.error("Posts fetch error:", err);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const unsub = onSnapshot(q, (snap) => {
+      setPosts(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Post));
+      setLoading(false);
+    });
+    return unsub;
   }, []);
 
   const filtered = useMemo(() => {
@@ -33,7 +28,7 @@ export default function PostsPage() {
     return posts.filter(
       (p) =>
         p.content?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.authorName?.toLowerCase().includes(searchQuery.toLowerCase())
+        p.authorName?.toLowerCase().includes(searchQuery.toLowerCase()),
     );
   }, [posts, searchQuery]);
 
@@ -60,9 +55,7 @@ export default function PostsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Posts</h1>
-        <p className="mt-1 text-text-secondary">
-          {posts.length} total posts. Manage community content.
-        </p>
+        <p className="mt-1 text-text-secondary">{posts.length} total posts. Manage community content.</p>
       </div>
 
       <div className="flex gap-3">
@@ -72,7 +65,10 @@ export default function PostsPage() {
             type="text"
             placeholder="Search posts by content or author..."
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             className="h-10 w-full rounded-lg border border-border bg-surface pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
           />
         </div>
@@ -106,7 +102,10 @@ export default function PostsPage() {
                 </tr>
               ) : (
                 paged.map((post) => (
-                  <tr key={post.id} className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors">
+                  <tr
+                    key={post.id}
+                    className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors"
+                  >
                     <td className="max-w-xs truncate px-4 py-4 font-medium text-text-primary">
                       {post.content?.slice(0, 60) ?? "—"}
                       {(post.content?.length ?? 0) > 60 && "..."}
@@ -115,8 +114,12 @@ export default function PostsPage() {
                     <td className="px-4 py-4">{formatDate(post.createdAt)}</td>
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-3 text-xs text-text-muted">
-                        <span className="flex items-center gap-1"><Heart className="h-3 w-3" /> {post.likes?.length ?? 0}</span>
-                        <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" /> {post.commentCount ?? 0}</span>
+                        <span className="flex items-center gap-1">
+                          <Heart className="h-3 w-3" /> {post.likes?.length ?? 0}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MessageSquare className="h-3 w-3" /> {post.commentCount ?? 0}
+                        </span>
                       </div>
                     </td>
                     <td className="px-4 py-4">
@@ -144,14 +147,33 @@ export default function PostsPage() {
         {!loading && filtered.length > PAGE_SIZE && (
           <div className="flex items-center justify-between border-t border-border px-4 py-3">
             <p className="text-sm text-text-muted">
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} posts
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}{" "}
+              posts
             </p>
             <div className="flex items-center gap-1">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30">‹</button>
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30"
+              >
+                ‹
+              </button>
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => i + 1).map((p) => (
-                <button key={p} onClick={() => setPage(p)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${p === page ? "bg-accent text-background" : "text-text-secondary hover:bg-surface-hover"}`}>{p}</button>
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium ${p === page ? "bg-accent text-background" : "text-text-secondary hover:bg-surface-hover"}`}
+                >
+                  {p}
+                </button>
               ))}
-              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30">›</button>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30"
+              >
+                ›
+              </button>
             </div>
           </div>
         )}

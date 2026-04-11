@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/firebase";
 import type { AppUser } from "@/lib/types";
-import { collection, getDocs, limit, orderBy, query, Timestamp } from "firebase/firestore";
+import { collection, limit, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
 import { Activity, Dumbbell, Users, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -19,40 +19,39 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const usersSnap = await getDocs(collection(db, "users"));
-        const totalUsers = usersSnap.size;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayTs = Timestamp.fromDate(todayStart);
 
-        const sessionsSnap = await getDocs(collection(db, "sessions"));
-        const totalSessions = sessionsSnap.size;
+    const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
+      setStats((prev) => ({ ...prev, totalUsers: snap.size }));
+    });
 
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
-        const todayTimestamp = Timestamp.fromDate(todayStart);
+    const recentQ = query(collection(db, "users"), orderBy("createdAt", "desc"), limit(5));
+    const unsubRecent = onSnapshot(recentQ, (snap) => {
+      setRecentUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as AppUser & { id: string }));
+      setLoading(false);
+    });
 
-        let workoutsToday = 0;
-        const activeUserIds = new Set<string>();
-        sessionsSnap.docs.forEach((doc) => {
-          const data = doc.data();
-          const createdAt = data.createdAt as Timestamp | undefined;
-          if (createdAt && createdAt.toMillis() >= todayTimestamp.toMillis()) {
-            workoutsToday++;
-            activeUserIds.add(data.userId);
-          }
-        });
+    const unsubSessions = onSnapshot(collection(db, "sessions"), (snap) => {
+      let workoutsToday = 0;
+      const activeIds = new Set<string>();
+      snap.docs.forEach((d) => {
+        const data = d.data();
+        const ts = data.createdAt as Timestamp | undefined;
+        if (ts && ts.toMillis() >= todayTs.toMillis()) {
+          workoutsToday++;
+          activeIds.add(data.userId);
+        }
+      });
+      setStats((prev) => ({ ...prev, totalSessions: snap.size, workoutsToday, activeToday: activeIds.size }));
+    });
 
-        setStats({ totalUsers, activeToday: activeUserIds.size, workoutsToday, totalSessions });
-
-        const recentQ = query(collection(db, "users"), orderBy("createdAt", "desc"), limit(5));
-        const recentSnap = await getDocs(recentQ);
-        setRecentUsers(recentSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as AppUser & { id: string }));
-      } catch (err) {
-        console.error("Dashboard fetch error:", err);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    return () => {
+      unsubUsers();
+      unsubRecent();
+      unsubSessions();
+    };
   }, []);
 
   const statCards = [
@@ -138,7 +137,9 @@ export default function DashboardPage() {
                     <td className="py-3 pr-4">{user.goal ?? "—"}</td>
                     <td className="py-3 pr-4 font-medium text-text-primary">{user.totalWorkouts ?? 0}</td>
                     <td className="py-3 pr-4">
-                      <span className="text-xs font-medium text-accent">Active</span>
+                      <span className={`text-xs font-medium ${user.suspended ? "text-danger" : "text-accent"}`}>
+                        {user.suspended ? "Suspended" : "Active"}
+                      </span>
                     </td>
                   </tr>
                 ))

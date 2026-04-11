@@ -3,7 +3,7 @@
 import ExerciseFormModal from "@/components/exercise-form-modal";
 import { db } from "@/lib/firebase";
 import type { Exercise } from "@/lib/types";
-import { collection, deleteDoc, doc, getDocs } from "firebase/firestore";
+import { collection, deleteDoc, doc, onSnapshot } from "firebase/firestore";
 import { Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -30,16 +30,11 @@ export default function ExercisesPage() {
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const snap = await getDocs(collection(db, "exercises"));
-        setExercises(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Exercise));
-      } catch (err) {
-        console.error("Exercises fetch error:", err);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    const unsub = onSnapshot(collection(db, "exercises"), (snap) => {
+      setExercises(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Exercise));
+      setLoading(false);
+    });
+    return unsub;
   }, []);
 
   const bodyParts = useMemo(

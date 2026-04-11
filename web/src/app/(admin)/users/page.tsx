@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/firebase";
 import type { AppUser } from "@/lib/types";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { Download, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -26,17 +26,12 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
-        const snap = await getDocs(q);
-        setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as UserWithId));
-      } catch (err) {
-        console.error("Users fetch error:", err);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
+    const unsub = onSnapshot(q, (snap) => {
+      setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as UserWithId));
+      setLoading(false);
+    });
+    return unsub;
   }, []);
 
   const filtered = useMemo(() => {
