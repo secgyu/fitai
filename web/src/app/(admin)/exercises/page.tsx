@@ -45,10 +45,13 @@ export default function ExercisesPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch(`${BASE_URL}/exercises/bodyPartList`, { headers: HEADERS })
-      .then((r) => r.json())
-      .then((data) => setBodyParts(data))
-      .catch(() => {});
+    const timer = setTimeout(() => {
+      fetch(`${BASE_URL}/exercises/bodyPartList`, { headers: HEADERS })
+        .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+        .then((data) => { if (Array.isArray(data)) setBodyParts(data); })
+        .catch(() => {});
+    }, 200);
+    return () => clearTimeout(timer);
   }, []);
 
   const fetchExercises = useCallback(async () => {
