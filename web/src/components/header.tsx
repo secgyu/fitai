@@ -9,6 +9,7 @@ const pageTitles: Record<string, { title: string; subtitle?: string }> = {
   "/users": { title: "Users", subtitle: "Management Console" },
   "/exercises": { title: "Exercise Database", subtitle: "Admin / Database" },
   "/posts": { title: "Posts", subtitle: "Content Management" },
+  "/reports": { title: "Reports", subtitle: "User Reports" },
   "/analytics": { title: "Analytics" },
   "/settings": { title: "Settings" },
 };

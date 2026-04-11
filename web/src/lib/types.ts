@@ -48,3 +48,22 @@ export interface SessionExercise {
   name: string;
   sets: { weight: number; reps: number }[];
 }
+
+export type ReportStatus = "pending" | "reviewed" | "resolved" | "dismissed";
+export type ReportReason = "spam" | "harassment" | "inappropriate" | "other";
+export type ReportTargetType = "user" | "post" | "comment";
+
+export interface Report {
+  id: string;
+  reporterId: string;
+  reporterName: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  targetPreview?: string;
+  reason: ReportReason;
+  description?: string;
+  status: ReportStatus;
+  resolvedBy?: string;
+  resolvedAt?: unknown;
+  createdAt: unknown;
+}

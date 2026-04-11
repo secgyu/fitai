@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Dumbbell, FileText, LayoutDashboard, Settings, User, Users, Zap } from "lucide-react";
+import { BarChart3, Dumbbell, FileText, Flag, LayoutDashboard, Settings, User, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,7 @@ const navItems = [
   { label: "Users", href: "/users", icon: Users },
   { label: "Exercises", href: "/exercises", icon: Dumbbell },
   { label: "Posts", href: "/posts", icon: FileText },
+  { label: "Reports", href: "/reports", icon: Flag },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
