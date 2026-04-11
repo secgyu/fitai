@@ -43,7 +43,12 @@ export default function UsersPage() {
 
       const matchesLevel = levelFilter === "all" || u.fitnessLevel?.toLowerCase() === levelFilter;
 
-      return matchesSearch && matchesLevel;
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "active" && !u.suspended) ||
+        (statusFilter === "inactive" && u.suspended);
+
+      return matchesSearch && matchesLevel && matchesStatus;
     });
   }, [users, searchQuery, levelFilter, statusFilter]);
 

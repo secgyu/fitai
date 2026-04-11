@@ -1,6 +1,7 @@
 "use client";
 
 import { db } from "@/lib/firebase";
+import Link from "next/link";
 import type { AppUser } from "@/lib/types";
 import { collection, limit, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
 import { Activity, Dumbbell, Users, Zap } from "lucide-react";
@@ -94,9 +95,9 @@ export default function DashboardPage() {
       <div className="rounded-xl border border-border bg-surface p-6">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold">Recent Users</h3>
-          <a href="/users" className="text-sm font-medium text-accent hover:text-accent-hover">
+          <Link href="/users" className="text-sm font-medium text-accent hover:text-accent-hover">
             View All Users →
-          </a>
+          </Link>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-sm">

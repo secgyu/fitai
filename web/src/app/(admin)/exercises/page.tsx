@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Search, Loader2 } from "lucide-react";
+import Image from "next/image";
 
 interface ExerciseDBItem {
   id: string;
@@ -190,9 +191,11 @@ export default function ExercisesPage() {
                 exercises.map((ex) => (
                   <tr key={ex.id} className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors">
                     <td className="px-4 py-3">
-                      <img
+                      <Image
                         src={getImageUrl(ex.id)}
                         alt={ex.name}
+                        width={48}
+                        height={48}
                         className="h-12 w-12 rounded-lg object-cover bg-surface-hover"
                         loading="lazy"
                       />
