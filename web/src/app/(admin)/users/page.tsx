@@ -61,6 +61,42 @@ export default function UsersPage() {
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
+  const exportCSV = () => {
+    const rows = filtered.map((u) => ({
+      Name: u.displayName ?? "",
+      Email: u.email ?? "",
+      UID: u.uid,
+      Level: u.fitnessLevel ?? "",
+      Goal: u.goal ?? "",
+      Environment: u.env ?? "",
+      Workouts: u.totalWorkouts ?? 0,
+      Streak: u.currentStreak ?? 0,
+      Followers: u.followerCount ?? 0,
+      Following: u.followingCount ?? 0,
+      Admin: u.isAdmin ? "Yes" : "No",
+      Suspended: u.suspended ? "Yes" : "No",
+      Joined: formatDate(u.createdAt),
+    }));
+
+    const headers = Object.keys(rows[0] ?? {});
+    const escape = (v: unknown) => {
+      const s = String(v ?? "");
+      return s.includes(",") || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csv = [
+      headers.join(","),
+      ...rows.map((r) => headers.map((h) => escape(r[h as keyof typeof r])).join(",")),
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `fitai-users-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between">
@@ -68,7 +104,11 @@ export default function UsersPage() {
           <h1 className="text-2xl font-bold">Users</h1>
           <p className="mt-1 text-text-secondary">{users.length.toLocaleString()} total registered users.</p>
         </div>
-        <button className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover transition-colors">
+        <button
+          onClick={exportCSV}
+          disabled={filtered.length === 0}
+          className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-hover disabled:opacity-40 transition-colors"
+        >
           <Download className="h-4 w-4" />
           Export CSV
         </button>
