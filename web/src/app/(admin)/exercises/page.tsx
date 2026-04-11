@@ -42,6 +42,7 @@ export default function ExercisesPage() {
   const [bodyParts, setBodyParts] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch(`${BASE_URL}/exercises/bodyPartList`, { headers: HEADERS })
@@ -65,9 +66,17 @@ export default function ExercisesPage() {
       }
 
       const res = await fetch(url, { headers: HEADERS });
+
+      if (res.status === 429) {
+        setError("API 요청 제한에 도달했습니다. 잠시 후 다시 시도하세요.");
+        setLoading(false);
+        return;
+      }
       if (!res.ok) throw new Error(`API error: ${res.status}`);
+
       const data: ExerciseDBItem[] = await res.json();
       setExercises(data);
+      setError("");
 
       if (!searchQuery && bodyPartFilter === "all" && page === 1) {
         setTotal(1300);
@@ -76,14 +85,18 @@ export default function ExercisesPage() {
       }
     } catch (err) {
       console.error("ExerciseDB fetch error:", err);
-      setExercises([]);
+      setError("데이터를 불러오는데 실패했습니다.");
     } finally {
       setLoading(false);
     }
   }, [page, searchQuery, bodyPartFilter]);
 
   useEffect(() => {
-    fetchExercises();
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (!cancelled) fetchExercises();
+    }, 100);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [fetchExercises]);
 
   const handleSearch = () => {
@@ -140,6 +153,14 @@ export default function ExercisesPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        {error && (
+          <div className="flex items-center justify-between border-b border-border bg-danger/10 px-4 py-3 text-sm text-danger">
+            <span>{error}</span>
+            <button onClick={fetchExercises} className="rounded-lg bg-danger/20 px-3 py-1 text-xs font-medium hover:bg-danger/30 transition-colors">
+              Retry
+            </button>
+          </div>
+        )}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-6 w-6 animate-spin text-accent" />
