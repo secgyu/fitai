@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
+import ExerciseFormModal from "@/components/exercise-form-modal";
 import { db } from "@/lib/firebase";
-import { Search, Plus } from "lucide-react";
 import type { Exercise } from "@/lib/types";
+import { collection, deleteDoc, doc, getDocs } from "firebase/firestore";
+import { Plus, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 const bodyPartColor: Record<string, string> = {
   chest: "bg-accent text-background",
@@ -25,6 +26,8 @@ export default function ExercisesPage() {
   const [bodyPartFilter, setBodyPartFilter] = useState("all");
   const [equipmentFilter, setEquipmentFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -39,8 +42,14 @@ export default function ExercisesPage() {
     })();
   }, []);
 
-  const bodyParts = useMemo(() => [...new Set(exercises.map((e) => e.bodyPart?.toLowerCase()).filter(Boolean))], [exercises]);
-  const equipments = useMemo(() => [...new Set(exercises.map((e) => e.equipment?.toLowerCase()).filter(Boolean))], [exercises]);
+  const bodyParts = useMemo(
+    () => [...new Set(exercises.map((e) => e.bodyPart?.toLowerCase()).filter(Boolean))],
+    [exercises],
+  );
+  const equipments = useMemo(
+    () => [...new Set(exercises.map((e) => e.equipment?.toLowerCase()).filter(Boolean))],
+    [exercises],
+  );
 
   const filtered = useMemo(() => {
     return exercises.filter((ex) => {
@@ -67,6 +76,26 @@ export default function ExercisesPage() {
     }
   };
 
+  const handleOpenAdd = () => {
+    setEditingExercise(null);
+    setModalOpen(true);
+  };
+
+  const handleOpenEdit = (ex: Exercise) => {
+    setEditingExercise(ex);
+    setModalOpen(true);
+  };
+
+  const handleSaved = (saved: Exercise) => {
+    if (editingExercise) {
+      setExercises((prev) => prev.map((e) => (e.id === saved.id ? saved : e)));
+    } else {
+      setExercises((prev) => [saved, ...prev]);
+    }
+    setModalOpen(false);
+    setEditingExercise(null);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between">
@@ -82,7 +111,10 @@ export default function ExercisesPage() {
             )}
           </p>
         </div>
-        <button className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-background hover:bg-accent-hover transition-colors">
+        <button
+          onClick={handleOpenAdd}
+          className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-background hover:bg-accent-hover transition-colors"
+        >
           <Plus className="h-4 w-4" />
           Add Exercise
         </button>
@@ -95,28 +127,41 @@ export default function ExercisesPage() {
             type="text"
             placeholder="Search exercises..."
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             className="h-10 w-full rounded-lg border border-border bg-surface pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
           />
         </div>
         <select
           value={bodyPartFilter}
-          onChange={(e) => { setBodyPartFilter(e.target.value); setPage(1); }}
+          onChange={(e) => {
+            setBodyPartFilter(e.target.value);
+            setPage(1);
+          }}
           className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-secondary focus:border-accent focus:outline-none"
         >
           <option value="all">Body Part</option>
           {bodyParts.map((bp) => (
-            <option key={bp} value={bp}>{bp.charAt(0).toUpperCase() + bp.slice(1)}</option>
+            <option key={bp} value={bp}>
+              {bp.charAt(0).toUpperCase() + bp.slice(1)}
+            </option>
           ))}
         </select>
         <select
           value={equipmentFilter}
-          onChange={(e) => { setEquipmentFilter(e.target.value); setPage(1); }}
+          onChange={(e) => {
+            setEquipmentFilter(e.target.value);
+            setPage(1);
+          }}
           className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-secondary focus:border-accent focus:outline-none"
         >
           <option value="all">Equipment</option>
           {equipments.map((eq) => (
-            <option key={eq} value={eq}>{eq.charAt(0).toUpperCase() + eq.slice(1)}</option>
+            <option key={eq} value={eq}>
+              {eq.charAt(0).toUpperCase() + eq.slice(1)}
+            </option>
           ))}
         </select>
       </div>
@@ -144,12 +189,17 @@ export default function ExercisesPage() {
               {paged.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-text-muted">
-                    {searchQuery ? "검색 결과가 없습니다" : "등록된 운동이 없습니다. 'Add Exercise' 버튼으로 추가하세요."}
+                    {searchQuery
+                      ? "검색 결과가 없습니다"
+                      : "등록된 운동이 없습니다. 'Add Exercise' 버튼으로 추가하세요."}
                   </td>
                 </tr>
               ) : (
                 paged.map((ex) => (
-                  <tr key={ex.id} className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors">
+                  <tr
+                    key={ex.id}
+                    className="border-b border-border/50 text-text-secondary hover:bg-surface-hover/50 transition-colors"
+                  >
                     <td className="px-4 py-4">
                       {ex.gifUrl ? (
                         <img src={ex.gifUrl} alt={ex.name} className="h-12 w-12 rounded-lg object-cover" />
@@ -160,18 +210,21 @@ export default function ExercisesPage() {
                     <td className="px-4 py-4 font-medium text-text-primary">{ex.name}</td>
                     <td className="px-4 py-4">{ex.koreanName ?? "—"}</td>
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium uppercase ${bodyPartColor[ex.bodyPart?.toLowerCase()] ?? "bg-surface-hover text-text-muted"}`}>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium uppercase ${bodyPartColor[ex.bodyPart?.toLowerCase()] ?? "bg-surface-hover text-text-muted"}`}
+                      >
                         {ex.bodyPart}
                       </span>
                     </td>
                     <td className="px-4 py-4">
-                      <span className="rounded border border-border px-2 py-0.5 text-xs uppercase">
-                        {ex.equipment}
-                      </span>
+                      <span className="rounded border border-border px-2 py-0.5 text-xs uppercase">{ex.equipment}</span>
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2">
-                        <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover transition-colors">
+                        <button
+                          onClick={() => handleOpenEdit(ex)}
+                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-hover transition-colors"
+                        >
                           Edit
                         </button>
                         <button
@@ -190,17 +243,49 @@ export default function ExercisesPage() {
         )}
         {!loading && filtered.length > PAGE_SIZE && (
           <div className="flex items-center justify-between border-t border-border px-4 py-3">
-            <p className="text-sm text-text-muted">Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} exercises</p>
+            <p className="text-sm text-text-muted">
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}{" "}
+              exercises
+            </p>
             <div className="flex items-center gap-1">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30">‹</button>
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30"
+              >
+                ‹
+              </button>
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => i + 1).map((p) => (
-                <button key={p} onClick={() => setPage(p)} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${p === page ? "bg-accent text-background" : "text-text-secondary hover:bg-surface-hover"}`}>{p}</button>
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium ${p === page ? "bg-accent text-background" : "text-text-secondary hover:bg-surface-hover"}`}
+                >
+                  {p}
+                </button>
               ))}
-              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30">›</button>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-surface-hover disabled:opacity-30"
+              >
+                ›
+              </button>
             </div>
           </div>
         )}
       </div>
+
+      {modalOpen && (
+        <ExerciseFormModal
+          exercise={editingExercise}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingExercise(null);
+          }}
+          onSaved={handleSaved}
+        />
+      )}
     </div>
   );
 }
